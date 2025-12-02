@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stonehill-2345/aitable-sdk/api"
-	"github.com/stonehill-2345/aitable-sdk/generic"
-	"github.com/stonehill-2345/aitable-sdk/internal/cache"
-	"github.com/stonehill-2345/aitable-sdk/internal/logger"
-	"github.com/stonehill-2345/aitable-sdk/model"
-	"github.com/stonehill-2345/aitable-sdk/option"
+	"github.com/stonehill-2345/go-aitable/api"
+	"github.com/stonehill-2345/go-aitable/generic"
+	"github.com/stonehill-2345/go-aitable/internal/cache"
+	"github.com/stonehill-2345/go-aitable/internal/logger"
+	"github.com/stonehill-2345/go-aitable/model"
+	"github.com/stonehill-2345/go-aitable/option"
 	jsoniter "github.com/json-iterator/go"
 )
 

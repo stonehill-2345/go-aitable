@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/stonehill-2345/aitable-sdk"
-	"github.com/stonehill-2345/aitable-sdk/option"
+	"github.com/stonehill-2345/go-aitable"
+	"github.com/stonehill-2345/go-aitable/option"
 )
 
 // 业务结构体1：会员分佣

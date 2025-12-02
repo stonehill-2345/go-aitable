@@ -3,7 +3,7 @@ package api
 import (
 	"context"
 
-	"github.com/stonehill-2345/aitable-sdk/model"
+	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // RecordService 泛型记录服务接口：T 为业务模型（需实现BusinessModel）

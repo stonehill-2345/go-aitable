@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/stonehill-2345/aitable-sdk/api"
-	"github.com/stonehill-2345/aitable-sdk/model"
-	"github.com/stonehill-2345/aitable-sdk/option"
-	wecomProvider "github.com/stonehill-2345/aitable-sdk/provider/wecom"
+	"github.com/stonehill-2345/go-aitable/api"
+	"github.com/stonehill-2345/go-aitable/model"
+	"github.com/stonehill-2345/go-aitable/option"
+	wecomProvider "github.com/stonehill-2345/go-aitable/provider/wecom"
 )
 
 // Platform 表格服务平台类型

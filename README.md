@@ -1,4 +1,4 @@
-# aitable-sdk
+# go-aitable
 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Go Version](https://img.shields.io/badge/Go-1.22+-blue.svg)](https://golang.org/doc/go1.22)
@@ -31,13 +31,13 @@ A unified Go SDK for AI table products, powered by Go Generics (1.22+), supporti
 ## Installation
 
 ```bash
-go get github.com/stonehill-2345/aitable-sdk
+go get github.com/stonehill-2345/go-aitable
 ```
 
 ## Project Structure
 
 ```
-aitable-sdk/
+go-aitable/
 ├── api/               # Generic interfaces for table operations
 │   ├── client.go      # Generic client interface
 │   ├── record_service.go # Generic CRUD interface
@@ -109,8 +109,8 @@ func (t *Task) isBusinessModel() {} // Empty method for constraint only
 import (
     "context"
     "fmt"
-    "github.com/stonehill-2345/aitable-sdk"
-    "github.com/stonehill-2345/aitable-sdk/option"
+    "github.com/stonehill-2345/go-aitable"
+    "github.com/stonehill-2345/go-aitable/option"
 )
 
 func main() {
@@ -206,8 +206,8 @@ The generic converter handles model mapping automatically:
 
 ```go
 import (
-    "github.com/stonehill-2345/aitable-sdk/generic"
-    "github.com/stonehill-2345/aitable-sdk/model"
+    "github.com/stonehill-2345/go-aitable/generic"
+    "github.com/stonehill-2345/go-aitable/model"
 )
 
 // Create a generic converter
@@ -228,7 +228,7 @@ standardList, err := converter.BatchConvert(tasks, converter.BusinessToStandard)
 ### Pagination
 
 ```go
-import "github.com/stonehill-2345/aitable-sdk/generic"
+import "github.com/stonehill-2345/go-aitable/generic"
 
 // Generic pagination for any slice
 elements := []string{"a", "b", "c", "d", "e"}
@@ -289,17 +289,17 @@ users, _, _ := userService.GetRecords(ctx, "docid_sheetid")
 
 ## Configuration Options
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `WithPlatform` | Sets the platform type | Required |
-| `WithWeComAuth` | Sets WeCom authentication | Required for WeCom |
-| `WithFeiShuAuth` | Sets Feishu authentication | Required for Feishu |
+| Option             | Description                  | Default               |
+| ------------------ | ---------------------------- | --------------------- |
+| `WithPlatform`     | Sets the platform type       | Required              |
+| `WithWeComAuth`    | Sets WeCom authentication    | Required for WeCom    |
+| `WithFeiShuAuth`   | Sets Feishu authentication   | Required for Feishu   |
 | `WithDingTalkAuth` | Sets DingTalk authentication | Required for DingTalk |
-| `WithDebug` | Enables debug mode | false |
-| `WithTimeout` | Sets HTTP timeout | 15s |
-| `WithHTTPClient` | Sets custom HTTP client | Default client |
-| `WithLogger` | Sets custom logger | Default logger |
-| `WithTokenCache` | Sets custom token cache | Memory cache |
+| `WithDebug`        | Enables debug mode           | false                 |
+| `WithTimeout`      | Sets HTTP timeout            | 15s                   |
+| `WithHTTPClient`   | Sets custom HTTP client      | Default client        |
+| `WithLogger`       | Sets custom logger           | Default logger        |
+| `WithTokenCache`   | Sets custom token cache      | Memory cache          |
 
 ## Usage Examples
 
@@ -361,12 +361,12 @@ Go 1.22+ required for full generic support
 
 ## Performance Comparison
 
-| Operation | Generic Implementation | Interface{} Implementation | Speed Improvement |
-|-----------|------------------------|---------------------------|------------------|
-| Model Conversion | 1.0x | 0.6x | 66% faster |
-| CRUD Operations | 1.0x | 0.7x | 42% faster |
-| Sorting | 1.0x | 0.5x | 100% faster |
-| Pagination | 1.0x | 0.8x | 25% faster |
+| Operation        | Generic Implementation | Interface{} Implementation | Speed Improvement |
+| ---------------- | ---------------------- | -------------------------- | ----------------- |
+| Model Conversion | 1.0x                   | 0.6x                       | 66% faster        |
+| CRUD Operations  | 1.0x                   | 0.7x                       | 42% faster        |
+| Sorting          | 1.0x                   | 0.5x                       | 100% faster       |
+| Pagination       | 1.0x                   | 0.8x                       | 25% faster        |
 
 *Benchmarks run on Go 1.22, results may vary based on workload*
 
@@ -376,12 +376,12 @@ You can define your own table structs with custom tags for easy mapping between 
 
 ### Custom Tags
 
-| Tag Name | Description | Example |
-|----------|-------------|---------|
-| `name`   | Maps struct field to table column name | `name:"Task Name"` |
-| `type`   | Defines field data type | `type:"text"` |
-| `sort`   | Defines sorting behavior | `sort:"idx1_desc_true"` |
-| `sync`   | Controls whether the field should be synchronized | `sync:"true"` |
+| Tag Name | Description                                       | Example                 |
+| -------- | ------------------------------------------------- | ----------------------- |
+| `name`   | Maps struct field to table column name            | `name:"Task Name"`      |
+| `type`   | Defines field data type                           | `type:"text"`           |
+| `sort`   | Defines sorting behavior                          | `sort:"idx1_desc_true"` |
+| `sync`   | Controls whether the field should be synchronized | `sync:"true"`           |
 
 ### Tag Details
 
@@ -423,15 +423,15 @@ type Task struct {
 
 ## Configuration Options
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `WithAppKey` | Sets the application key | Required |
-| `WithAppSecret` | Sets the application secret | Required |
-| `WithDebug` | Enables debug mode | false |
-| `WithTimeout` | Sets HTTP timeout | 15s |
-| `WithHTTPClient` | Sets custom HTTP client | Default client |
-| `WithLogger` | Sets custom logger | Default logger |
-| `WithTokenCache` | Sets custom token cache | Memory cache |
+| Option           | Description                 | Default        |
+| ---------------- | --------------------------- | -------------- |
+| `WithAppKey`     | Sets the application key    | Required       |
+| `WithAppSecret`  | Sets the application secret | Required       |
+| `WithDebug`      | Enables debug mode          | false          |
+| `WithTimeout`    | Sets HTTP timeout           | 15s            |
+| `WithHTTPClient` | Sets custom HTTP client     | Default client |
+| `WithLogger`     | Sets custom logger          | Default logger |
+| `WithTokenCache` | Sets custom token cache     | Memory cache   |
 
 ## Usage Examples
 

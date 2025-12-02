@@ -1,7 +1,7 @@
 package api
 
 import (
-	"github.com/stonehill-2345/aitable-sdk/model"
+	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // ModelConverter 泛型模型转换器接口：S为标准模型，P为平台模型，T为业务模型

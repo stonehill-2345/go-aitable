@@ -1,4 +1,4 @@
-module github.com/stonehill-2345/aitable-sdk
+module github.com/stonehill-2345/go-aitable
 
 go 1.22.10
 

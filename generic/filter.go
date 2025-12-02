@@ -3,7 +3,7 @@ package generic
 import (
 	"reflect"
 
-	"github.com/stonehill-2345/aitable-sdk/model"
+	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // FilterFields 泛型字段筛选：基于业务结构体标签筛选字段

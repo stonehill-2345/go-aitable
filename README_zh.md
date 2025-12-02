@@ -1,4 +1,4 @@
-# aitable-sdk
+# go-aitable
 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Go Version](https://img.shields.io/badge/Go-1.22+-blue.svg)](https://golang.org/doc/go1.22)
@@ -31,13 +31,13 @@
 ## 安装
 
 ```bash
-go get github.com/stonehill-2345/aitable-sdk
+go get github.com/stonehill-2345/go-aitable
 ```
 
 ## 项目结构
 
 ```
-aitable-sdk/
+go-aitable/
 ├── api/               # 泛型接口定义
 │   ├── client.go      # 泛型客户端接口
 │   ├── record_service.go # 泛型CRUD接口
@@ -108,8 +108,8 @@ func (t *Task) IsBusinessModel()      {}
 ```go
 import (
     "context"
-    "github.com/stonehill-2345/aitable-sdk"
-    "github.com/stonehill-2345/aitable-sdk/option"
+    "github.com/stonehill-2345/go-aitable"
+    "github.com/stonehill-2345/go-aitable/option"
 )
 
 func main() {

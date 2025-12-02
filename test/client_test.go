@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/stonehill-2345/aitable-sdk"
-	"github.com/stonehill-2345/aitable-sdk/option"
+	"github.com/stonehill-2345/go-aitable"
+	"github.com/stonehill-2345/go-aitable/option"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/stonehill-2345/aitable-sdk/model"
+	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // GenericConverter 通用泛型转换器实现

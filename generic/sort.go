@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/stonehill-2345/aitable-sdk/model"
+	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // SortRecords 泛型排序：基于业务结构体的sort标签排序

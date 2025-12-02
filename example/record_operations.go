@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/stonehill-2345/aitable-sdk"
-	"github.com/stonehill-2345/aitable-sdk/option"
+	"github.com/stonehill-2345/go-aitable"
+	"github.com/stonehill-2345/go-aitable/option"
 )
 
 // Task 任务结构体

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/stonehill-2345/aitable-sdk/core"
+	"github.com/stonehill-2345/go-aitable/core"
 )
 
 // TableAdapter 企微智能表适配器，实现 core.Table 接口
