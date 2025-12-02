@@ -1,0 +1,48 @@
+# Go编译产物
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go模块文件
+go.work
+
+# IDE配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 日志文件
+logs/
+*.log
+
+# 临时文件
+.tmp/
+*.tmp
+*.temp
+
+# OS文件
+.DS_Store
+Thumbs.db
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+
+# 测试覆盖率文件
+coverage.out
+coverage.html
+
+# 构建目录
+build/
+dist/
+
+# 其他
+.cache/
+.trae/
