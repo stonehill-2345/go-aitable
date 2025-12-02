@@ -4,84 +4,65 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/stonehill-2345/aitable-sdk/core"
+	"github.com/stonehill-2345/aitable-sdk/api"
+	"github.com/stonehill-2345/aitable-sdk/model"
 	"github.com/stonehill-2345/aitable-sdk/option"
 	wecomProvider "github.com/stonehill-2345/aitable-sdk/provider/wecom"
 )
 
-// ProviderType 表格服务提供商类型
-type ProviderType string
+// Platform 表格服务平台类型
+type Platform string
 
 const (
-	// ProviderTypeWeCom 企微智能表
-	ProviderTypeWeCom ProviderType = "wecom"
-	// ProviderTypeFeishu 飞书多维表格
-	ProviderTypeFeishu ProviderType = "feishu"
-	// ProviderTypeDingTalk 钉钉AI表格
-	ProviderTypeDingTalk ProviderType = "dingtalk"
+	// PlatformWeCom 企微智能表
+	PlatformWeCom Platform = "wecom"
+	// PlatformFeishu 飞书多维表格
+	PlatformFeishu Platform = "feishu"
+	// PlatformDingTalk 钉钉AI表格
+	PlatformDingTalk Platform = "dingtalk"
 )
 
-// Client 统一AI表格客户端
-type Client struct {
-	provider ProviderType
-	table    core.Table
+// Client 泛型统一AI表格客户端
+type Client[T any] struct {
+	platform Platform
+	config   T
 }
 
-// NewClient 创建统一AI表格客户端
-func NewClient(provider ProviderType, opts ...option.Option) (*Client, error) {
-	var table core.Table
-
-	switch provider {
-	case ProviderTypeWeCom:
-		// 创建企微智能表客户端
-		wecomClient, err := wecomProvider.NewClient(opts...)
-		if err != nil {
-			return nil, err
-		}
-		// 创建企微智能表适配器
-		table = wecomProvider.NewTableAdapter(wecomClient)
-	case ProviderTypeFeishu:
-		// 飞书多维表格客户端实现（待完成）
-		return nil, fmt.Errorf("feishu provider not implemented yet")
-	case ProviderTypeDingTalk:
-		// 钉钉AI表格客户端实现（待完成）
-		return nil, fmt.Errorf("dingtalk provider not implemented yet")
-	default:
-		return nil, fmt.Errorf("unsupported provider type: %s", provider)
+// NewClient 创建泛型统一AI表格客户端
+func NewClient[T any](ctx context.Context, opts ...option.Option) (*Client[T], error) {
+	options := &option.Options{}
+	for _, opt := range opts {
+		opt(options)
 	}
 
-	return &Client{
-		provider: provider,
-		table:    table,
+	return &Client[T]{
+		platform: Platform(options.Platform),
+		config:   options.Config.(T),
 	}, nil
 }
 
-// GetTable 获取表格操作接口
-func (c *Client) GetTable() core.Table {
-	return c.table
-}
-
-// GetRecords 查询记录，简化版API
-func (c *Client) GetRecords(ctx context.Context, req *core.GetRecordsRequest) (*core.GetRecordsResponse, error) {
-	return c.table.GetRecords(ctx, req)
-}
-
-// AddRecords 新增记录，简化版API
-func (c *Client) AddRecords(ctx context.Context, req *core.AddRecordsRequest) (*core.AddRecordsResponse, error) {
-	return c.table.AddRecords(ctx, req)
-}
-
-// UpdateRecords 更新记录，简化版API
-func (c *Client) UpdateRecords(ctx context.Context, req *core.UpdateRecordsRequest) (*core.UpdateRecordsResponse, error) {
-	return c.table.UpdateRecords(ctx, req)
-}
-
-// DeleteRecords 删除记录，简化版API
-func (c *Client) DeleteRecords(ctx context.Context, req *core.DeleteRecordsRequest) (*core.DeleteRecordsResponse, error) {
-	return c.table.DeleteRecords(ctx, req)
-}
-
-// GetTableInfo 获取表格信息，简化版API
-func (c *Client) GetTableInfo(ctx context.Context, req *core.GetTableInfoRequest) (*core.TableInfo, error) {
-	return c.table.GetTableInfo(ctx, req)
+// GetRecordService 获取泛型记录服务实例
+func GetRecordService[T model.BusinessModel, C any](client *Client[C]) (api.RecordService[T], error) {
+	// 根据平台类型创建相应的服务实例
+	switch client.platform {
+	case PlatformWeCom:
+		// 检查配置类型
+		wecomConfig, ok := any(client.config).(option.WeComConfig)
+		if !ok {
+			return nil, fmt.Errorf("invalid config type for wecom platform")
+		}
+		// 创建企微客户端
+		wecomClient, err := wecomProvider.NewClient(wecomConfig)
+		if err != nil {
+			return nil, err
+		}
+		// 创建并返回泛型记录服务
+		return wecomProvider.NewRecordService[T](wecomClient), nil
+	case PlatformFeishu:
+		return nil, fmt.Errorf("feishu platform not implemented yet")
+	case PlatformDingTalk:
+		return nil, fmt.Errorf("dingtalk platform not implemented yet")
+	default:
+		return nil, fmt.Errorf("unsupported platform: %s", client.platform)
+	}
 }

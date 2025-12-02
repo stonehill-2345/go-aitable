@@ -1,6 +1,7 @@
 package test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stonehill-2345/aitable-sdk"
@@ -9,53 +10,61 @@ import (
 )
 
 func TestNewClient(t *testing.T) {
+	ctx := context.Background()
 	// 测试创建企微智能表客户端
-	c, err := aitable.NewClient(aitable.ProviderTypeWeCom,
-		option.WithAppKey("app-wpzm"),
-		option.WithAppSecret("zb4iex732fl4x7va149a1o8pc0688nf1"),
-	)
-	assert.NoError(t, err)
-	assert.NotNil(t, c)
-	assert.NotNil(t, c.GetTable())
-}
-
-func TestNewClientWithEmptyAppKey(t *testing.T) {
-	// 测试空appKey
-	c, err := aitable.NewClient(aitable.ProviderTypeWeCom,
-		option.WithAppKey(""),
-		option.WithAppSecret("zb4iex732fl4x7va149a1o8pc0688nf1"),
-	)
-	assert.Error(t, err)
-	assert.Nil(t, c)
-}
-
-func TestNewClientWithEmptyAppSecret(t *testing.T) {
-	// 测试空appSecret
-	c, err := aitable.NewClient(aitable.ProviderTypeWeCom,
-		option.WithAppKey("app-wpzm"),
-		option.WithAppSecret(""),
-	)
-	assert.Error(t, err)
-	assert.Nil(t, c)
-}
-
-func TestClientWithDebugMode(t *testing.T) {
-	// 测试调试模式
-	c, err := aitable.NewClient(aitable.ProviderTypeWeCom,
-		option.WithAppKey("app-wpzm"),
-		option.WithAppSecret("zb4iex732fl4x7va149a1o8pc0688nf1"),
-		option.WithDebug(true),
+	c, err := aitable.NewClient[option.WeComConfig](ctx,
+		option.WithPlatform(option.PlatformWeCom),
+		option.WithWeComAuth("corp_id", "app-wpzm", "zb4iex732fl4x7va149a1o8pc0688nf1"),
 	)
 	assert.NoError(t, err)
 	assert.NotNil(t, c)
 }
 
-func TestNewClientWithUnsupportedProvider(t *testing.T) {
-	// 测试不支持的提供商类型
-	c, err := aitable.NewClient("unsupported-provider",
-		option.WithAppKey("app-wpzm"),
-		option.WithAppSecret("zb4iex732fl4x7va149a1o8pc0688nf1"),
+func TestNewClientWithFeiShuConfig(t *testing.T) {
+	ctx := context.Background()
+	// 测试创建飞书客户端
+	c, err := aitable.NewClient[option.FeiShuConfig](ctx,
+		option.WithPlatform(option.PlatformFeishu),
+		option.WithFeiShuAuth("app_id", "app_secret"),
 	)
-	assert.Error(t, err)
-	assert.Nil(t, c)
+	assert.NoError(t, err)
+	assert.NotNil(t, c)
+}
+
+func TestNewClientWithDingTalkConfig(t *testing.T) {
+	ctx := context.Background()
+	// 测试创建钉钉客户端
+	c, err := aitable.NewClient[option.DingTalkConfig](ctx,
+		option.WithPlatform(option.PlatformDingTalk),
+		option.WithDingTalkAuth("app_key", "app_secret"),
+	)
+	assert.NoError(t, err)
+	assert.NotNil(t, c)
+}
+
+// TestModel 测试业务模型
+type TestModel struct {
+	RecordID string `json:"record_id" name:"记录ID"`
+	Name     string `json:"name" name:"名称"`
+}
+
+// 实现BusinessModel约束
+func (m *TestModel) GetRecordID() string   { return m.RecordID }
+func (m *TestModel) SetRecordID(id string) { m.RecordID = id }
+func (m *TestModel) IsBusinessModel()      {}
+
+func TestGetRecordService(t *testing.T) {
+	ctx := context.Background()
+	// 创建客户端
+	client, err := aitable.NewClient[option.WeComConfig](ctx,
+		option.WithPlatform(option.PlatformWeCom),
+		option.WithWeComAuth("corp_id", "app_key", "app_secret"),
+	)
+	assert.NoError(t, err)
+	assert.NotNil(t, client)
+
+	// 获取泛型记录服务
+	service, err := aitable.GetRecordService[*TestModel](client)
+	assert.NoError(t, err)
+	assert.NotNil(t, service)
 }

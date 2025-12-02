@@ -14,15 +14,18 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stonehill-2345/aitable-sdk/api"
+	"github.com/stonehill-2345/aitable-sdk/generic"
 	"github.com/stonehill-2345/aitable-sdk/internal/cache"
 	"github.com/stonehill-2345/aitable-sdk/internal/logger"
+	"github.com/stonehill-2345/aitable-sdk/model"
 	"github.com/stonehill-2345/aitable-sdk/option"
 	jsoniter "github.com/json-iterator/go"
 )
 
 // Client 企微智能表客户端
 type Client struct {
-	config       *option.Config
+	config       option.WeComConfig
 	httpClient   *http.Client
 	tokenCache   option.TokenCache
 	logger       option.Logger
@@ -30,55 +33,51 @@ type Client struct {
 }
 
 // NewClient 创建企微智能表客户端
-func NewClient(opts ...option.Option) (*Client, error) {
-	// 默认配置
-	cfg := &option.Config{
-		QiWeiDomain: "https://qyapi.weixin.qq.com",
-		Timeout:     15 * time.Second,
-		Debug:       false,
+func NewClient(config option.WeComConfig) (*Client, error) {
+	// 设置默认值
+	if config.QiWeiDomain == "" {
+		config.QiWeiDomain = "https://qyapi.weixin.qq.com"
 	}
-
-	// 应用配置选项
-	for _, opt := range opts {
-		opt(cfg)
+	if config.Timeout == 0 {
+		config.Timeout = 15 * time.Second
 	}
 
 	// 验证必填配置
-	if cfg.AppKey == "" {
+	if config.AppKey == "" {
 		return nil, fmt.Errorf("appKey is required")
 	}
 
-	if cfg.AppSecret == "" {
+	if config.AppSecret == "" {
 		return nil, fmt.Errorf("appSecret is required")
 	}
 
 	// 初始化HTTP客户端
 	httpClient := &http.Client{
-		Timeout: cfg.Timeout,
+		Timeout: config.Timeout,
 	}
 
 	// 如果提供了自定义HTTP客户端，则使用自定义客户端
-	if cfg.HTTPClient != nil {
-		httpClient = cfg.HTTPClient.(*http.Client)
+	if config.HTTPClient != nil {
+		httpClient = config.HTTPClient.(*http.Client)
 	}
 
 	// 初始化日志
 	var log option.Logger
-	log = logger.NewDefaultLogger(cfg.Debug)
-	if cfg.Logger != nil {
-		log = cfg.Logger
+	log = logger.NewDefaultLogger(config.Debug)
+	if config.Logger != nil {
+		log = config.Logger
 	}
 
 	// 初始化Token缓存
 	var tokenCache option.TokenCache
 	tokenCache = cache.NewMemoryCache()
-	if cfg.TokenCache != nil {
-		tokenCache = cfg.TokenCache
+	if config.TokenCache != nil {
+		tokenCache = config.TokenCache
 	}
 
 	// 初始化客户端
 	c := &Client{
-		config:       cfg,
+		config:       config,
 		httpClient:   httpClient,
 		tokenCache:   tokenCache,
 		logger:       log,
@@ -86,9 +85,281 @@ func NewClient(opts ...option.Option) (*Client, error) {
 	}
 
 	// 添加默认应用密钥
-	c.appSecretMap[cfg.AppKey] = cfg.AppSecret
+	c.appSecretMap[config.AppKey] = config.AppSecret
 
 	return c, nil
+}
+
+// WeComRecord 企微记录模型，实现BusinessModel接口
+type WeComRecord struct {
+	RecordID   string                 `json:"record_id"`
+	Values     map[string]interface{} `json:"values"`
+	CreateTime time.Time              `json:"create_time"`
+	UpdateTime time.Time              `json:"update_time"`
+}
+
+// GetRecordID 获取记录ID
+func (r WeComRecord) GetRecordID() string {
+	return r.RecordID
+}
+
+// SetRecordID 设置记录ID
+func (r WeComRecord) SetRecordID(id string) {
+	r.RecordID = id
+}
+
+// IsBusinessModel 空方法，仅用于约束
+func (r WeComRecord) IsBusinessModel() {}
+
+// RecordServiceImpl 泛型记录服务实现
+type RecordServiceImpl[T model.BusinessModel] struct {
+	client     *Client
+	converter  *generic.GenericConverter[*model.StandardRecord, WeComRecord, T]
+	fieldMap   map[string]string
+}
+
+// NewRecordService 创建泛型记录服务实例
+func NewRecordService[T model.BusinessModel](client *Client) api.RecordService[T] {
+	// 默认字段映射
+	fieldMap := make(map[string]string)
+	
+	return &RecordServiceImpl[T]{
+		client:    client,
+		converter: generic.NewGenericConverter[*model.StandardRecord, WeComRecord, T](fieldMap),
+		fieldMap:  fieldMap,
+	}
+}
+
+// GetRecords 获取记录列表
+func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, tableID string, opts ...api.RecordOption) ([]T, int64, error) {
+	// 处理选项
+	options := &api.RecordOptions{}
+	for _, opt := range opts {
+		opt(options)
+	}
+
+	// 解析tableID（假设格式为 docid_sheetid）
+	parts := strings.Split(tableID, "_")
+	if len(parts) != 2 {
+		return nil, 0, fmt.Errorf("invalid tableID format, expected docid_sheetid")
+	}
+	docID := parts[0]
+	sheetID := parts[1]
+
+	// 构建企微请求
+	req := &GetRecordsRequest{
+		DocID:   docID,
+		SheetID: sheetID,
+		ViewID:  options.ViewID,
+		Offset:  options.PageNum * options.PageSize,
+		Limit:   options.PageSize,
+	}
+
+	// 调用企微API
+	resp, err := s.client.GetRecords(ctx, req)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// 转换为标准模型
+	standardRecords := make([]*model.StandardRecord, 0, len(resp.Records))
+	for _, record := range resp.Records {
+		// 转换企微记录到标准记录
+		standardRecord, err := s.convertWeComRecordToStandard(record)
+		if err != nil {
+			return nil, 0, err
+		}
+		standardRecords = append(standardRecords, &standardRecord)
+	}
+
+	// 转换为业务模型
+	businessRecords := make([]T, 0, len(standardRecords))
+	for _, standard := range standardRecords {
+		business, err := s.converter.StandardToBusiness(standard)
+		if err != nil {
+			return nil, 0, err
+		}
+		businessRecords = append(businessRecords, business)
+	}
+
+	return businessRecords, int64(resp.Total), nil
+}
+
+// CreateRecords 创建记录
+func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, tableID string, records []T) ([]string, error) {
+	// 转换业务模型到标准模型
+	standardRecords := make([]*model.StandardRecord, 0, len(records))
+	for _, record := range records {
+		standard, err := s.converter.BusinessToStandard(record)
+		if err != nil {
+			return nil, err
+		}
+		standardRecords = append(standardRecords, standard)
+	}
+
+	// 转换为企微请求
+	wecomRecords := make([]struct {
+		Values map[string][]CellTextValue `json:"values"`
+	}, 0, len(standardRecords))
+	for _, standard := range standardRecords {
+		wecomRecord := struct {
+			Values map[string][]CellTextValue `json:"values"`
+		}{
+			Values: make(map[string][]CellTextValue),
+		}
+		// 转换标准值到企微值
+		for field, value := range standard.Values {
+			wecomRecord.Values[field] = []CellTextValue{
+				{
+					Type: "text",
+					Text: fmt.Sprintf("%v", value),
+				},
+			}
+		}
+		wecomRecords = append(wecomRecords, wecomRecord)
+	}
+
+	// 解析tableID
+	parts := strings.Split(tableID, "_")
+	if len(parts) != 2 {
+		return nil, fmt.Errorf("invalid tableID format, expected docid_sheetid")
+	}
+	docID := parts[0]
+	sheetID := parts[1]
+
+	// 构建请求
+	req := &AddRecordsRequest{
+		DocID:   docID,
+		SheetID: sheetID,
+		Records: wecomRecords,
+	}
+
+	// 调用企微API
+	resp, err := s.client.AddRecords(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	// 提取记录ID
+	recordIDs := make([]string, 0, len(resp.Records))
+	for _, record := range resp.Records {
+		recordIDs = append(recordIDs, record.RecordID)
+	}
+
+	return recordIDs, nil
+}
+
+// UpdateRecords 更新记录
+func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, tableID string, records []T) error {
+	// 转换业务模型到标准模型
+	standardRecords := make([]*model.StandardRecord, 0, len(records))
+	for _, record := range records {
+		standard, err := s.converter.BusinessToStandard(record)
+		if err != nil {
+			return err
+		}
+		standardRecords = append(standardRecords, standard)
+	}
+
+	// 转换为企微请求
+	wecomRecords := make([]struct {
+		RecordID string                     `json:"record_id"`
+		Values   map[string][]CellTextValue `json:"values"`
+	}, 0, len(standardRecords))
+	for _, standard := range standardRecords {
+		wecomRecord := struct {
+			RecordID string                     `json:"record_id"`
+			Values   map[string][]CellTextValue `json:"values"`
+		}{
+			RecordID: standard.GetRecordID(),
+			Values:   make(map[string][]CellTextValue),
+		}
+		// 转换标准值到企微值
+		for field, value := range standard.Values {
+			wecomRecord.Values[field] = []CellTextValue{
+				{
+					Type: "text",
+					Text: fmt.Sprintf("%v", value),
+				},
+			}
+		}
+		wecomRecords = append(wecomRecords, wecomRecord)
+	}
+
+	// 解析tableID
+	parts := strings.Split(tableID, "_")
+	if len(parts) != 2 {
+		return fmt.Errorf("invalid tableID format, expected docid_sheetid")
+	}
+	docID := parts[0]
+	sheetID := parts[1]
+
+	// 构建请求
+	req := &UpdateRecordsRequest{
+		DocID:   docID,
+		SheetID: sheetID,
+		Records: wecomRecords,
+	}
+
+	// 调用企微API
+	_, err := s.client.UpdateRecords(ctx, req)
+	return err
+}
+
+// DeleteRecords 删除记录
+func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, tableID string, records []T) error {
+	// 提取记录ID
+	recordIDs := make([]string, 0, len(records))
+	for _, record := range records {
+		recordIDs = append(recordIDs, record.GetRecordID())
+	}
+
+	// 解析tableID
+	parts := strings.Split(tableID, "_")
+	if len(parts) != 2 {
+		return fmt.Errorf("invalid tableID format, expected docid_sheetid")
+	}
+	docID := parts[0]
+	sheetID := parts[1]
+
+	// 构建请求
+	req := &DeleteRecordsRequest{
+		DocID:     docID,
+		SheetID:   sheetID,
+		RecordIDs: recordIDs,
+	}
+
+	// 调用企微API
+	_, err := s.client.DeleteRecords(ctx, req)
+	return err
+}
+
+// BatchGetByField 批量根据字段获取记录
+func (s *RecordServiceImpl[T]) BatchGetByField(ctx context.Context, tableID string, fieldName string, values []string) ([]T, error) {
+	// TODO: 实现批量查询功能
+	return nil, fmt.Errorf("BatchGetByField not implemented")
+}
+
+// convertWeComRecordToStandard 转换企微记录到标准记录
+func (s *RecordServiceImpl[T]) convertWeComRecordToStandard(record Record) (model.StandardRecord, error) {
+	// 解析时间
+	createTime, _ := time.Parse(time.RFC3339, record.CreateTime)
+	updateTime, _ := time.Parse(time.RFC3339, record.UpdateTime)
+
+	// 转换值
+	values := make(map[string]interface{})
+	for field, cellValues := range record.Values {
+		if len(cellValues) > 0 {
+			values[field] = cellValues[0].Text
+		}
+	}
+
+	return model.StandardRecord{
+		RecordID:   record.RecordID,
+		Values:     values,
+		CreateTime: createTime,
+		UpdateTime: updateTime,
+	}, nil
 }
 
 // TokenResponse 授权Token响应结构体
