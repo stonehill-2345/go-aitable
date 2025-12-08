@@ -2,15 +2,12 @@ package wecom
 
 import (
 	"context"
-	"crypto/md5"
 	"encoding/base64"
-	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
-	"sort"
 	"strings"
 	"time"
 
@@ -23,13 +20,14 @@ import (
 	"github.com/stonehill-2345/go-aitable/option"
 )
 
+const AccessTokenExpiredKey = "access_token_expired"
+
 // Client 企微智能表客户端
 type Client struct {
-	config       option.WeComConfig
-	httpClient   *http.Client
-	tokenCache   option.TokenCache
-	logger       option.Logger
-	appSecretMap map[string]string
+	config     option.WeComConfig
+	httpClient *http.Client
+	tokenCache option.TokenCache
+	logger     option.Logger
 }
 
 // NewClient 创建企微智能表客户端
@@ -43,10 +41,6 @@ func NewClient(config option.WeComConfig) (*Client, error) {
 	}
 
 	// 验证必填配置
-	if config.AppKey == "" {
-		return nil, fmt.Errorf("appKey is required")
-	}
-
 	if config.AppSecret == "" {
 		return nil, fmt.Errorf("appSecret is required")
 	}
@@ -77,15 +71,15 @@ func NewClient(config option.WeComConfig) (*Client, error) {
 
 	// 初始化客户端
 	c := &Client{
-		config:       config,
-		httpClient:   httpClient,
-		tokenCache:   tokenCache,
-		logger:       log,
-		appSecretMap: make(map[string]string),
+		config:     config,
+		httpClient: httpClient,
+		tokenCache: tokenCache,
+		logger:     log,
+		// appSecretMap: make(map[string]string),
 	}
 
 	// 添加默认应用密钥
-	c.appSecretMap[config.AppKey] = config.AppSecret
+	// c.appSecretMap[config.AppKey] = config.AppSecret
 
 	return c, nil
 }
@@ -431,101 +425,59 @@ type TokenResponse struct {
 	Data    string `json:"data"`    // 授权token
 }
 
+type GetAccessTokenResponse struct {
+	ErrorCode    int    `json:"errcode"`
+	ErrorMessage string `json:"errmsg"`
+	AccessToken  string `json:"access_token"`
+	ExpiresIn    int    `json:"expires_in"`
+}
+
 // getAccessToken 获取token
 func (c *Client) getAccessToken(ctx context.Context, useCache bool) (string, error) {
-	var (
-		appKey    = c.config.AppKey
-		appSecret = c.config.AppSecret
-		timestamp = fmt.Sprintf("%d", time.Now().Unix())
-	)
-
 	// 生成缓存键
-	cacheKey := fmt.Sprintf("qywesmartsheet:access_token:%s", appKey)
+	cacheKey := fmt.Sprintf("qywesmartsheet:access_token:%s", c.config.AppSecret)
 
-	// 尝试从缓存获取
-	if useCache {
+	if ctx.Value(AccessTokenExpiredKey) == nil && useCache {
+		// 尝试从缓存获取
 		token, err := c.tokenCache.Get(ctx, cacheKey)
 		if err == nil && token != "" {
 			return token, nil
 		}
 	}
 
-	// 生成签名
-	yfztWeComDomain := "https://wecom-jump.stonehill-tech.com"
-	urlStr := fmt.Sprintf("%s/accessToken?appKey=%s&timestamp=%s", yfztWeComDomain, appKey, timestamp)
-	u, _ := url.Parse(urlStr)
-	queryParams, _ := url.ParseQuery(u.RawQuery)
-	signKey := generateSignature(queryParams, appSecret)
-
-	// 构建请求
-	req, err := http.NewRequest(http.MethodGet, urlStr, nil)
+	getAccessTokenUrl := fmt.Sprintf("%s/cgi-bin/gettoken?corpid=%s&corpsecret=%s", strings.TrimSuffix(c.config.QiWeiDomain, "/"), c.config.CorpID, c.config.AppSecret)
+	resp, err := http.Get(getAccessTokenUrl)
 	if err != nil {
-		c.logger.Error("Create request error", "err", err)
 		return "", err
 	}
 
-	// 添加请求头
-	req.Header.Set("x-sign", signKey)
-
-	// 发送请求
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		c.logger.Error("Call API error", "err", err)
-		return "", err
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("failed to get WeCom access_token: unexpected status code %d", resp.StatusCode)
 	}
+
 	defer resp.Body.Close()
-
-	// 读取响应
-	body, err := io.ReadAll(resp.Body)
+	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		c.logger.Error("Read response error", "err", err)
 		return "", err
 	}
 
-	// 解析响应
-	var response TokenResponse
-	if err := jsoniter.Unmarshal(body, &response); err != nil {
-		c.logger.Error("Unmarshal response error", "err", err, "response", string(body))
-		return "", err
+	var response GetAccessTokenResponse
+	err = json.Unmarshal(respBody, &response)
+	if err != nil {
+		return "", fmt.Errorf("failed to decode WeCom access_token response (body=%s): %w", string(respBody), err)
 	}
 
-	// 检查响应状态
-	if response.Code != 200 || response.Data == "" {
-		c.logger.Error("Get access token failed", "code", response.Code, "message", response.Message)
-		return "", fmt.Errorf("get access token failed: %s", response.Message)
+	if response.ErrorCode != 0 {
+		return "", fmt.Errorf("wecom returned error: code=%d, message=%s", response.ErrorCode, response.ErrorMessage)
 	}
 
-	// 缓存token，有效期2小时，提前10分钟刷新
-	if err := c.tokenCache.Set(ctx, cacheKey, response.Data, 110*time.Minute); err != nil {
+	// 缓存token
+	if err := c.tokenCache.Set(ctx, cacheKey, response.AccessToken, time.Duration(response.ExpiresIn)*time.Second); err != nil {
 		c.logger.Warn("Cache token failed", "err", err)
 	}
 
-	return response.Data, nil
-}
+	return response.AccessToken, nil
 
-// generateSignature 生成签名
-func generateSignature(queryParams map[string][]string, appSecret string) string {
-	var keys []string
-
-	for k := range queryParams {
-		keys = append(keys, k)
-	}
-
-	sort.Strings(keys)
-
-	var paramStr string
-	for i, k := range keys {
-		if i == 0 {
-			paramStr += k + "=" + strings.Join(queryParams[k], ",")
-		} else {
-			paramStr += "&" + k + "=" + strings.Join(queryParams[k], ",")
-		}
-	}
-
-	signStr := paramStr + appSecret
-	hash := md5.Sum([]byte(signStr))
-	signature := hex.EncodeToString(hash[:])
-	return signature
 }
 
 // doRequest 发送HTTP请求
@@ -634,7 +586,6 @@ type GetRecordsResponse struct {
 
 // GetRecords 查询记录
 func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRecordsResponse, error) {
-	// 获取access token
 	accessToken, err := c.getAccessToken(ctx, true)
 	if err != nil {
 		return nil, err
@@ -659,9 +610,10 @@ func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRe
 	// 检查响应状态
 	if response.ErrCode != 0 {
 		c.logger.Error("Get records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
-		if response.ErrCode == 40014 {
+		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			c.getAccessToken(ctx, false)
+			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			return c.GetRecords(ctx, req)
 		}
 		return nil, fmt.Errorf("get records failed: %s", response.ErrMsg)
 	}
@@ -718,9 +670,10 @@ func (c *Client) AddRecords(ctx context.Context, req *AddRecordsRequest) (*AddRe
 	// 检查响应状态
 	if response.ErrCode != 0 {
 		c.logger.Error("Add records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
-		if response.ErrCode == 40014 {
+		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			c.getAccessToken(ctx, false)
+			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			return c.AddRecords(ctx, req)
 		}
 		return nil, fmt.Errorf("add records failed: %s", response.ErrMsg)
 	}
@@ -775,9 +728,10 @@ func (c *Client) UpdateRecords(ctx context.Context, req *UpdateRecordsRequest) (
 	// 检查响应状态
 	if response.ErrCode != 0 {
 		c.logger.Error("Update records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
-		if response.ErrCode == 40014 {
+		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			c.getAccessToken(ctx, false)
+			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			return c.UpdateRecords(ctx, req)
 		}
 		return nil, fmt.Errorf("update records failed: %s", response.ErrMsg)
 	}
@@ -842,9 +796,10 @@ func (c *Client) DeleteRecords(ctx context.Context, req *DeleteRecordsRequest) (
 	// 检查响应状态
 	if response.ErrCode != 0 {
 		c.logger.Error("Delete records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
-		if response.ErrCode == 40014 {
+		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			c.getAccessToken(ctx, false)
+			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			return c.DeleteRecords(ctx, req)
 		}
 		return nil, fmt.Errorf("delete records failed: %s", response.ErrMsg)
 	}
@@ -897,9 +852,10 @@ func (c *Client) GetDocBaseInfo(ctx context.Context, docID string) (*GetDocBaseI
 	// 检查响应状态
 	if response.ErrCode != 0 {
 		c.logger.Error("Get doc base info failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
-		if response.ErrCode == 40014 {
+		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			c.getAccessToken(ctx, false)
+			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			return c.GetDocBaseInfo(ctx, docID)
 		}
 		return nil, fmt.Errorf("get doc base info failed: %s", response.ErrMsg)
 	}
@@ -956,9 +912,10 @@ func (c *Client) UploadWebDocImage(ctx context.Context, docID, base64Content str
 	// 检查响应状态
 	if response.ErrCode != 0 {
 		c.logger.Error("Upload doc image failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
-		if response.ErrCode == 40014 {
+		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			c.getAccessToken(ctx, false)
+			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			return c.UploadWebDocImage(ctx, docID, base64Content)
 		}
 		return nil, fmt.Errorf("upload doc image failed: %s", response.ErrMsg)
 	}
