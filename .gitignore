@@ -46,3 +46,4 @@ dist/
 # 其他
 .cache/
 .trae/
+*/*_dev_test.go

@@ -3,7 +3,9 @@ package test
 import (
 	"context"
 	"testing"
+	"time"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/stonehill-2345/go-aitable"
 	"github.com/stonehill-2345/go-aitable/option"
 	"github.com/stretchr/testify/assert"
@@ -67,6 +69,23 @@ func TestGetRecordService(t *testing.T) {
 	service, err := aitable.GetRecordService[*TestModel](client)
 	assert.NoError(t, err)
 	assert.NotNil(t, service)
+}
+
+// 使用redis实现一个TokenCache
+type RedisTokenCache struct {
+	client redis.UniversalClient
+}
+
+func (r *RedisTokenCache) Get(ctx context.Context, key string) (string, error) {
+	return r.client.Get(ctx, key).Result()
+}
+
+func (r *RedisTokenCache) Set(ctx context.Context, key string, value string, expiration time.Duration) error {
+	return r.client.Set(ctx, key, value, expiration).Err()
+}
+
+func (r *RedisTokenCache) Delete(ctx context.Context, key string) error {
+	return r.client.Del(ctx, key).Err()
 }
 
 func TestGetTableService(t *testing.T) {

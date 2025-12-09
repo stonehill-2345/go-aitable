@@ -28,6 +28,11 @@
 - **并发安全**：所有核心方法支持并发调用
 - **调试友好**：支持调试模式，提供详细日志
 
+## 企微-应用授权
+
+企微智能表的应用授权需要在企微智能表管理后台完成。请参考[企微智能表应用授权文档](https://doc.weixin.qq.com/smartsheet/s3_AIwAIxRYAP0CNl0fWP2hTSV2zoDWH_a?scode=AGEAtQdGAEYb214YmtAIwAIxRYAP0)进行配置。
+
+
 ## 安装
 
 ```bash
