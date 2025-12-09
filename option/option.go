@@ -10,42 +10,42 @@ import (
 
 // WeComConfig 企微配置
 type WeComConfig struct {
-	CorpID       string                 // 企业ID
-	AppKey       string                 // 应用密钥
-	AppSecret    string                 // 应用密钥
-	QiWeiDomain  string                 // 企微域名
-	RedisClient  redis.UniversalClient  // Redis客户端
-	Timeout      time.Duration          // HTTP超时时间
-	Debug        bool                   // 是否开启调试模式
-	Logger       Logger                 // 日志接口
-	HTTPClient   HTTPClient             // 自定义HTTP客户端
-	TokenCache   TokenCache             // Token缓存接口
+	CorpID      string                // 企业ID
+	AppKey      string                // 应用密钥
+	AppSecret   string                // 应用密钥
+	QiWeiDomain string                // 企微域名
+	RedisClient redis.UniversalClient // Redis客户端
+	Timeout     time.Duration         // HTTP超时时间
+	Debug       bool                  // 是否开启调试模式
+	Logger      Logger                // 日志接口
+	HTTPClient  HTTPClient            // 自定义HTTP客户端
+	TokenCache  TokenCache            // Token缓存接口
 }
 
 // FeiShuConfig 飞书配置
 type FeiShuConfig struct {
-	AppID        string                 // 应用ID
-	AppSecret    string                 // 应用密钥
-	FeiShuDomain string                 // 飞书域名
-	RedisClient  redis.UniversalClient  // Redis客户端
-	Timeout      time.Duration          // HTTP超时时间
-	Debug        bool                   // 是否开启调试模式
-	Logger       Logger                 // 日志接口
-	HTTPClient   HTTPClient             // 自定义HTTP客户端
-	TokenCache   TokenCache             // Token缓存接口
+	AppID        string                // 应用ID
+	AppSecret    string                // 应用密钥
+	FeiShuDomain string                // 飞书域名
+	RedisClient  redis.UniversalClient // Redis客户端
+	Timeout      time.Duration         // HTTP超时时间
+	Debug        bool                  // 是否开启调试模式
+	Logger       Logger                // 日志接口
+	HTTPClient   HTTPClient            // 自定义HTTP客户端
+	TokenCache   TokenCache            // Token缓存接口
 }
 
 // DingTalkConfig 钉钉配置
 type DingTalkConfig struct {
-	AppKey       string                 // 应用密钥
-	AppSecret    string                 // 应用密钥
-	DingTalkDomain string               // 钉钉域名
-	RedisClient  redis.UniversalClient  // Redis客户端
-	Timeout      time.Duration          // HTTP超时时间
-	Debug        bool                   // 是否开启调试模式
-	Logger       Logger                 // 日志接口
-	HTTPClient   HTTPClient             // 自定义HTTP客户端
-	TokenCache   TokenCache             // Token缓存接口
+	AppKey         string                // 应用密钥
+	AppSecret      string                // 应用密钥
+	DingTalkDomain string                // 钉钉域名
+	RedisClient    redis.UniversalClient // Redis客户端
+	Timeout        time.Duration         // HTTP超时时间
+	Debug          bool                  // 是否开启调试模式
+	Logger         Logger                // 日志接口
+	HTTPClient     HTTPClient            // 自定义HTTP客户端
+	TokenCache     TokenCache            // Token缓存接口
 }
 
 // Platform 平台类型字符串

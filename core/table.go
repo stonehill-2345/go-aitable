@@ -6,7 +6,7 @@ import (
 
 // GetRecordsRequest 查询记录请求
 type GetRecordsRequest struct {
-	DocID   string   `json:"doc_id"`    // 文档ID
+	DocID   string   `json:"doc_id"`   // 文档ID
 	SheetID string   `json:"sheet_id"` // 表格ID
 	ViewID  string   `json:"view_id"`  // 视图ID
 	Offset  int      `json:"offset"`   // 偏移量
@@ -25,7 +25,7 @@ type GetRecordsResponse struct {
 
 // AddRecordsRequest 新增记录请求
 type AddRecordsRequest struct {
-	DocID   string   `json:"doc_id"`    // 文档ID
+	DocID   string   `json:"doc_id"`   // 文档ID
 	SheetID string   `json:"sheet_id"` // 表格ID
 	Records []Record `json:"records"`  // 记录列表
 }
@@ -38,7 +38,7 @@ type AddRecordsResponse struct {
 
 // UpdateRecordsRequest 更新记录请求
 type UpdateRecordsRequest struct {
-	DocID   string   `json:"doc_id"`    // 文档ID
+	DocID   string   `json:"doc_id"`   // 文档ID
 	SheetID string   `json:"sheet_id"` // 表格ID
 	Records []Record `json:"records"`  // 记录列表
 }
@@ -51,7 +51,7 @@ type UpdateRecordsResponse struct {
 
 // DeleteRecordsRequest 删除记录请求
 type DeleteRecordsRequest struct {
-	DocID     string   `json:"doc_id"`      // 文档ID
+	DocID     string   `json:"doc_id"`     // 文档ID
 	SheetID   string   `json:"sheet_id"`   // 表格ID
 	RecordIDs []string `json:"record_ids"` // 记录ID列表
 }
@@ -64,7 +64,7 @@ type DeleteRecordsResponse struct {
 
 // GetTableInfoRequest 获取表格信息请求
 type GetTableInfoRequest struct {
-	DocID   string `json:"doc_id"`    // 文档ID
+	DocID   string `json:"doc_id"`   // 文档ID
 	SheetID string `json:"sheet_id"` // 表格ID
 }
 

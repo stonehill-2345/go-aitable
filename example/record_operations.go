@@ -11,12 +11,12 @@ import (
 
 // Task 任务结构体
 type Task struct {
-	RecordID    string `json:"record_id" name:"记录ID" type:"text"`
-	TaskName    string `json:"task_name" name:"任务名称" type:"text"`
-	Status      string `json:"status" name:"状态" type:"option"`
-	Priority    string `json:"priority" name:"优先级" type:"option"`
-	CreateTime  string `json:"create_time" name:"创建时间" type:"date"`
-	UpdateTime  string `json:"update_time" name:"更新时间" type:"date"`
+	RecordID   string `json:"record_id" name:"记录ID" type:"text"`
+	TaskName   string `json:"task_name" name:"任务名称" type:"text"`
+	Status     string `json:"status" name:"状态" type:"option"`
+	Priority   string `json:"priority" name:"优先级" type:"option"`
+	CreateTime string `json:"create_time" name:"创建时间" type:"date"`
+	UpdateTime string `json:"update_time" name:"更新时间" type:"date"`
 }
 
 // 实现BusinessModel约束

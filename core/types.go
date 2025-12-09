@@ -16,12 +16,12 @@ type Record struct {
 
 // Field 通用字段类型
 type Field struct {
-	FieldID   string      `json:"field_id"`   // 字段ID
-	FieldName string      `json:"field_name"` // 字段名称
-	FieldType FieldType   `json:"field_type"` // 字段类型
-	Options   []FieldOption `json:"options"`   // 字段选项（如单选、多选）
-	Required  bool        `json:"required"`  // 是否必填
-	DefaultValue interface{} `json:"default_value"` // 默认值
+	FieldID      string        `json:"field_id"`      // 字段ID
+	FieldName    string        `json:"field_name"`    // 字段名称
+	FieldType    FieldType     `json:"field_type"`    // 字段类型
+	Options      []FieldOption `json:"options"`       // 字段选项（如单选、多选）
+	Required     bool          `json:"required"`      // 是否必填
+	DefaultValue interface{}   `json:"default_value"` // 默认值
 }
 
 // FieldType 字段类型
@@ -45,36 +45,36 @@ const (
 type FieldOption struct {
 	OptionID   string `json:"option_id"`   // 选项ID
 	OptionName string `json:"option_name"` // 选项名称
-	Color      string `json:"color"`      // 选项颜色
+	Color      string `json:"color"`       // 选项颜色
 }
 
 // Sort 排序条件
 type Sort struct {
 	FieldName string `json:"field_name"` // 排序字段名称
-	Desc      bool   `json:"desc"`      // 是否降序
+	Desc      bool   `json:"desc"`       // 是否降序
 }
 
 // Filter 筛选条件
 type Filter struct {
 	FieldName string      `json:"field_name"` // 筛选字段名称
-	Operator  FilterOp    `json:"operator"`  // 运算符
-	Value     interface{} `json:"value"`     // 筛选值
+	Operator  FilterOp    `json:"operator"`   // 运算符
+	Value     interface{} `json:"value"`      // 筛选值
 }
 
 // FilterOp 筛选运算符
 type FilterOp string
 
 const (
-	FilterOpEq     FilterOp = "eq"     // 等于
-	FilterOpNeq    FilterOp = "neq"    // 不等于
-	FilterOpGt     FilterOp = "gt"     // 大于
-	FilterOpLt     FilterOp = "lt"     // 小于
-	FilterOpGte    FilterOp = "gte"    // 大于等于
-	FilterOpLte    FilterOp = "lte"    // 小于等于
-	FilterOpContains FilterOp = "contains" // 包含
+	FilterOpEq          FilterOp = "eq"           // 等于
+	FilterOpNeq         FilterOp = "neq"          // 不等于
+	FilterOpGt          FilterOp = "gt"           // 大于
+	FilterOpLt          FilterOp = "lt"           // 小于
+	FilterOpGte         FilterOp = "gte"          // 大于等于
+	FilterOpLte         FilterOp = "lte"          // 小于等于
+	FilterOpContains    FilterOp = "contains"     // 包含
 	FilterOpNotContains FilterOp = "not_contains" // 不包含
-	FilterOpIn     FilterOp = "in"     // 包含在
-	FilterOpNotIn  FilterOp = "not_in"  // 不包含在
+	FilterOpIn          FilterOp = "in"           // 包含在
+	FilterOpNotIn       FilterOp = "not_in"       // 不包含在
 )
 
 // TableInfo 表格信息
@@ -84,7 +84,7 @@ type TableInfo struct {
 	SheetName  string    `json:"sheet_name"`  // 表格名称
 	CreateTime time.Time `json:"create_time"` // 创建时间
 	UpdateTime time.Time `json:"update_time"` // 更新时间
-	Fields     []Field   `json:"fields"`     // 字段列表
+	Fields     []Field   `json:"fields"`      // 字段列表
 }
 
 // CellValue 单元格值

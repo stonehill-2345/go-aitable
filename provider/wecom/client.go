@@ -143,7 +143,7 @@ func NewTableService(client *Client) api.TableService {
 }
 
 // CreateTable 创建表格
-func (s *TableServiceImpl) CreateTable(ctx context.Context, docName string, docType int, adminUsers []string) (*api.CreateTableResponse, error) {
+func (s *TableServiceImpl) CreateTable(ctx context.Context, docName string, docType int, adminUsers []string) (*api.TableInfo, error) {
 	// 构建请求
 	req := &CreateDocRequest{
 		DocType:    uint32(docType),
@@ -157,7 +157,7 @@ func (s *TableServiceImpl) CreateTable(ctx context.Context, docName string, docT
 		return nil, err
 	}
 
-	return &api.CreateTableResponse{
+	return &api.TableInfo{
 		DocID: resp.DocID,
 		URL:   resp.URL,
 	}, nil

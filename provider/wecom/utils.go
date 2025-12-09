@@ -9,8 +9,6 @@ import (
 	"time"
 )
 
-
-
 // ParseTableRecord 适用于V2版本，解析动态结构对比（map[string][]any）
 func ParseTableRecord[T any](values map[string]any) T {
 	var result T

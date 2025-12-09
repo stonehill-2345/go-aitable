@@ -4,9 +4,9 @@ import (
 	"context"
 )
 
-// CreateTableResponse 创建表格响应
-type CreateTableResponse struct {
-	// DocID 新建文档的docid
+// TableInfo 创建表格响应
+type TableInfo struct {
+	// DocID 新建文档的docid (企微docid仅在创建时返回，需要开发者妥善保存)
 	DocID string `json:"docid"`
 	// URL 新建文档的访问链接
 	URL string `json:"url"`
@@ -31,7 +31,7 @@ type TableService interface {
 	// docType: 文档类型，3:文档 4:表格 10:智能表格
 	// adminUsers: 文档管理员userid列表
 	// 返回值: 创建表格响应、错误
-	CreateTable(ctx context.Context, docName string, docType int, adminUsers []string) (*CreateTableResponse, error)
+	CreateTable(ctx context.Context, docName string, docType int, adminUsers []string) (*TableInfo, error)
 
 	// GetSheets 查询子表
 	// docID: 文档ID

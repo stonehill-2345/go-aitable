@@ -9,14 +9,14 @@ import (
 
 // DefaultLogger 默认日志实现
 type DefaultLogger struct {
-	debug bool
+	debug  bool
 	logger *log.Logger
 }
 
 // NewDefaultLogger 创建默认日志实例
 func NewDefaultLogger(debug bool) *DefaultLogger {
 	return &DefaultLogger{
-		debug: debug,
+		debug:  debug,
 		logger: log.New(os.Stdout, "[qywesmartsheet] ", log.LstdFlags),
 	}
 }
