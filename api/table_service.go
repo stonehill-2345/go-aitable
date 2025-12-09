@@ -4,40 +4,39 @@ import (
 	"context"
 )
 
-// TableService 表格管理服务接口
+// CreateTableResponse 创建表格响应
+type CreateTableResponse struct {
+	// DocID 新建文档的docid
+	DocID string `json:"docid"`
+	// URL 新建文档的访问链接
+	URL string `json:"url"`
+}
+
+// SheetInfo 子表信息
+type SheetInfo struct {
+	// SheetID 子表ID
+	SheetID string `json:"sheet_id"`
+	// Title 子表名称
+	Title string `json:"title"`
+	// IsVisible 子表是否可见
+	IsVisible bool `json:"is_visible"`
+	// Type 子表类型："dashboard" 仪表盘，"external" 说明页，"smartsheet" 智能表
+	Type string `json:"type"`
+}
+
+// TableService 表格服务接口
 type TableService interface {
-	// GetTableInfo 获取表格基本信息
-	GetTableInfo(ctx context.Context, tableID string) (*TableInfo, error)
+	// CreateTable 创建表格
+	// docName: 表格名称
+	// docType: 文档类型，3:文档 4:表格 10:智能表格
+	// adminUsers: 文档管理员userid列表
+	// 返回值: 创建表格响应、错误
+	CreateTable(ctx context.Context, docName string, docType int, adminUsers []string) (*CreateTableResponse, error)
 
-	// GetTableFields 获取表格字段列表
-	GetTableFields(ctx context.Context, tableID string) ([]Field, error)
-}
-
-// TableInfo 表格基本信息
-type TableInfo struct {
-	TableID    string `json:"table_id"`    // 表格ID
-	TableName  string `json:"table_name"`  // 表格名称
-	DocID      string `json:"doc_id"`      // 文档ID（如果适用）
-	CreateTime int64  `json:"create_time"` // 创建时间（时间戳）
-	UpdateTime int64  `json:"update_time"` // 更新时间（时间戳）
-	RowCount   int64  `json:"row_count"`   // 行数
-}
-
-// Field 表格字段信息
-type Field struct {
-	FieldID   string        `json:"field_id"`   // 字段ID
-	FieldName string        `json:"field_name"` // 字段名称
-	FieldType FieldType     `json:"field_type"` // 字段类型
-	Options   []FieldOption `json:"options"`    // 字段选项（如单选、多选）
-	Required  bool          `json:"required"`   // 是否必填
-}
-
-// FieldType 字段类型
-type FieldType string
-
-// FieldOption 字段选项
-type FieldOption struct {
-	OptionID   string `json:"option_id"`   // 选项ID
-	OptionName string `json:"option_name"` // 选项名称
-	Color      string `json:"color"`       // 选项颜色
+	// GetSheets 查询子表
+	// docID: 文档ID
+	// sheetID: 指定子表ID查询，可选
+	// needAllTypeSheet: 是否获取所有类型子表，true时可获取包含仪表盘和说明页在内的所有类型的子表
+	// 返回值: 子表信息列表、错误
+	GetSheets(ctx context.Context, docID string, sheetID string, needAllTypeSheet bool) ([]SheetInfo, error)
 }

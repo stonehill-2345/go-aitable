@@ -68,3 +68,19 @@ func TestGetRecordService(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotNil(t, service)
 }
+
+func TestGetTableService(t *testing.T) {
+	ctx := context.Background()
+	// 创建客户端
+	client, err := aitable.NewClient[option.WeComConfig](ctx,
+		option.WithPlatform(option.PlatformWeCom),
+		option.WithWeComAuth("corp_id", "app_key", "app_secret"),
+	)
+	assert.NoError(t, err)
+	assert.NotNil(t, client)
+
+	// 获取表格服务
+	tableService, err := aitable.GetTableService(client)
+	assert.NoError(t, err)
+	assert.NotNil(t, tableService)
+}

@@ -66,3 +66,29 @@ func GetRecordService[T model.BusinessModel, C any](client *Client[C]) (api.Reco
 		return nil, fmt.Errorf("unsupported platform: %s", client.platform)
 	}
 }
+
+// GetTableService 获取表格服务实例
+func GetTableService[C any](client *Client[C]) (api.TableService, error) {
+	// 根据平台类型创建相应的服务实例
+	switch client.platform {
+	case PlatformWeCom:
+		// 检查配置类型
+		wecomConfig, ok := any(client.config).(option.WeComConfig)
+		if !ok {
+			return nil, fmt.Errorf("invalid config type for wecom platform")
+		}
+		// 创建企微客户端
+		wecomClient, err := wecomProvider.NewClient(wecomConfig)
+		if err != nil {
+			return nil, err
+		}
+		// 创建并返回表格服务
+		return wecomProvider.NewTableService(wecomClient), nil
+	case PlatformFeishu:
+		return nil, fmt.Errorf("feishu platform not implemented yet")
+	case PlatformDingTalk:
+		return nil, fmt.Errorf("dingtalk platform not implemented yet")
+	default:
+		return nil, fmt.Errorf("unsupported platform: %s", client.platform)
+	}
+}

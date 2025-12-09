@@ -14,13 +14,13 @@ import (
 	"strings"
 	"time"
 
+	jsoniter "github.com/json-iterator/go"
 	"github.com/stonehill-2345/go-aitable/api"
 	"github.com/stonehill-2345/go-aitable/generic"
 	"github.com/stonehill-2345/go-aitable/internal/cache"
 	"github.com/stonehill-2345/go-aitable/internal/logger"
 	"github.com/stonehill-2345/go-aitable/model"
 	"github.com/stonehill-2345/go-aitable/option"
-	jsoniter "github.com/json-iterator/go"
 )
 
 // Client 企微智能表客户端
@@ -113,21 +113,83 @@ func (r WeComRecord) IsBusinessModel() {}
 
 // RecordServiceImpl 泛型记录服务实现
 type RecordServiceImpl[T model.BusinessModel] struct {
-	client     *Client
-	converter  *generic.GenericConverter[*model.StandardRecord, WeComRecord, T]
-	fieldMap   map[string]string
+	client    *Client
+	converter *generic.GenericConverter[*model.StandardRecord, WeComRecord, T]
+	fieldMap  map[string]string
 }
 
 // NewRecordService 创建泛型记录服务实例
 func NewRecordService[T model.BusinessModel](client *Client) api.RecordService[T] {
 	// 默认字段映射
 	fieldMap := make(map[string]string)
-	
+
 	return &RecordServiceImpl[T]{
 		client:    client,
 		converter: generic.NewGenericConverter[*model.StandardRecord, WeComRecord, T](fieldMap),
 		fieldMap:  fieldMap,
 	}
+}
+
+// TableServiceImpl 表格服务实现
+type TableServiceImpl struct {
+	client *Client
+}
+
+// NewTableService 创建表格服务实例
+func NewTableService(client *Client) api.TableService {
+	return &TableServiceImpl{
+		client: client,
+	}
+}
+
+// CreateTable 创建表格
+func (s *TableServiceImpl) CreateTable(ctx context.Context, docName string, docType int, adminUsers []string) (*api.CreateTableResponse, error) {
+	// 构建请求
+	req := &CreateDocRequest{
+		DocType:    uint32(docType),
+		DocName:    docName,
+		AdminUsers: adminUsers,
+	}
+
+	// 调用API创建文档
+	resp, err := s.client.CreateDoc(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &api.CreateTableResponse{
+		DocID: resp.DocID,
+		URL:   resp.URL,
+	}, nil
+}
+
+// GetSheets 查询子表
+func (s *TableServiceImpl) GetSheets(ctx context.Context, docID string, sheetID string, needAllTypeSheet bool) ([]api.SheetInfo, error) {
+	// 构建请求
+	req := &GetSheetRequest{
+		DocID:            docID,
+		SheetID:          sheetID,
+		NeedAllTypeSheet: needAllTypeSheet,
+	}
+
+	// 调用API查询子表
+	resp, err := s.client.GetSheet(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	// 转换为api.SheetInfo列表
+	apiSheetInfos := make([]api.SheetInfo, len(resp.SheetList))
+	for i, sheetInfo := range resp.SheetList {
+		apiSheetInfos[i] = api.SheetInfo{
+			SheetID:   sheetInfo.SheetID,
+			Title:     sheetInfo.Title,
+			IsVisible: sheetInfo.IsVisible,
+			Type:      sheetInfo.Type,
+		}
+	}
+
+	return apiSheetInfos, nil
 }
 
 // GetRecords 获取记录列表
@@ -947,4 +1009,109 @@ func (c *Client) UploadWebDocImageFromURL(ctx context.Context, docID, imageURL s
 
 	// 上传图片
 	return c.UploadWebDocImage(ctx, docID, base64Content)
+}
+
+// CreateDocRequest 创建文档请求参数
+type CreateDocRequest struct {
+	SpaceID    string   `json:"spaceid,omitempty"`     // 空间spaceid
+	FatherID   string   `json:"fatherid,omitempty"`    // 父目录fileid
+	DocType    uint32   `json:"doc_type"`              // 文档类型, 3:文档 4:表格 10:智能表格
+	DocName    string   `json:"doc_name"`              // 文档名字
+	AdminUsers []string `json:"admin_users,omitempty"` // 文档管理员userid
+}
+
+// CreateDocResponse 创建文档响应数据
+type CreateDocResponse struct {
+	ErrCode int    `json:"errcode"` // 错误码，0表示成功
+	ErrMsg  string `json:"errmsg"`  // 错误信息
+	URL     string `json:"url"`     // 新建文档的访问链接
+	DocID   string `json:"docid"`   // 新建文档的docid
+}
+
+// CreateDoc 创建文档
+func (c *Client) CreateDoc(ctx context.Context, req *CreateDocRequest) (*CreateDocResponse, error) {
+	// 获取access token
+	accessToken, err := c.getAccessToken(ctx, true)
+	if err != nil {
+		return nil, err
+	}
+
+	// 构建请求URL
+	urlStr := fmt.Sprintf("%s/cgi-bin/wedoc/create_doc?access_token=%s", c.config.QiWeiDomain, accessToken)
+
+	// 发送请求
+	respBody, err := c.doRequest(ctx, http.MethodPost, urlStr, req)
+	if err != nil {
+		return nil, err
+	}
+
+	// 解析响应
+	var response CreateDocResponse
+	if err := jsoniter.Unmarshal(respBody, &response); err != nil {
+		c.logger.Error("Unmarshal response error", "err", err, "response", string(respBody))
+		return nil, err
+	}
+
+	// 检查响应状态
+	if response.ErrCode != 0 {
+		c.logger.Error("Create doc failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
+		return nil, fmt.Errorf("create doc failed: %s", response.ErrMsg)
+	}
+
+	return &response, nil
+}
+
+// GetSheetRequest 查询子表请求参数
+type GetSheetRequest struct {
+	DocID            string `json:"docid"`               // 文档ID
+	SheetID          string `json:"sheet_id,omitempty"`  // 指定子表ID查询
+	NeedAllTypeSheet bool   `json:"need_all_type_sheet"` // 是否获取所有类型子表
+}
+
+// GetSheetResponse 查询子表响应数据
+type GetSheetResponse struct {
+	ErrCode   int         `json:"errcode"`    // 错误码，0表示成功
+	ErrMsg    string      `json:"errmsg"`     // 错误信息
+	SheetList []SheetInfo `json:"sheet_list"` // 子表列表
+}
+
+// SheetInfo 子表信息
+type SheetInfo struct {
+	SheetID   string `json:"sheet_id"`   // 子表ID
+	Title     string `json:"title"`      // 子表名称
+	IsVisible bool   `json:"is_visible"` // 子表是否可见
+	Type      string `json:"type"`       // 子表类型
+}
+
+// GetSheet 查询子表
+func (c *Client) GetSheet(ctx context.Context, req *GetSheetRequest) (*GetSheetResponse, error) {
+	// 获取access token
+	accessToken, err := c.getAccessToken(ctx, true)
+	if err != nil {
+		return nil, err
+	}
+
+	// 构建请求URL
+	urlStr := fmt.Sprintf("%s/cgi-bin/wedoc/smartsheet/get_sheet?access_token=%s", c.config.QiWeiDomain, accessToken)
+
+	// 发送请求
+	respBody, err := c.doRequest(ctx, http.MethodPost, urlStr, req)
+	if err != nil {
+		return nil, err
+	}
+
+	// 解析响应
+	var response GetSheetResponse
+	if err := jsoniter.Unmarshal(respBody, &response); err != nil {
+		c.logger.Error("Unmarshal response error", "err", err, "response", string(respBody))
+		return nil, err
+	}
+
+	// 检查响应状态
+	if response.ErrCode != 0 {
+		c.logger.Error("Get sheet failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
+		return nil, fmt.Errorf("get sheet failed: %s", response.ErrMsg)
+	}
+
+	return &response, nil
 }
