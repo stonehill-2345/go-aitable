@@ -39,7 +39,7 @@ func GenericUsageExample() {
 	// 1. 初始化企微泛型客户端（T为WeComConfig）
 	client, err := aitable.NewClient[option.WeComConfig](ctx,
 		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("corp_id", "app_key", "app_secret"),
+		option.WithWeComAuth("corp_id", "app_secret"),
 	)
 	if err != nil {
 		fmt.Printf("Failed to create client: %v\n", err)

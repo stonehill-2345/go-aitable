@@ -2,14 +2,14 @@ package option
 
 import (
 	"context"
+	"github.com/redis/go-redis/v9"
 	"net/http"
 	"time"
 )
 
 // WeComConfig 企微配置
 type WeComConfig struct {
-	CorpID string // 企业ID
-	// AppKey       string                 // 应用密钥
+	CorpID      string                // 企业ID
 	AppSecret   string                // 应用密钥
 	QiWeiDomain string                // 企微域名
 	RedisClient redis.UniversalClient // Redis客户端
@@ -91,12 +91,11 @@ func WithPlatform(platform Platform) Option {
 }
 
 // WithWeComAuth 设置企微认证信息
-func WithWeComAuth(corpID, appKey, appSecret string) Option {
+func WithWeComAuth(corpID, appSecret string) Option {
 	return func(o *Options) {
 		o.Platform = PlatformWeCom
 		o.Config = WeComConfig{
-			CorpID: corpID,
-			// AppKey:    appKey,
+			CorpID:    corpID,
 			AppSecret: appSecret,
 		}
 	}

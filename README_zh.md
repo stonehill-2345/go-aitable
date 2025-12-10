@@ -32,6 +32,10 @@
 
 企微智能表的应用授权需要在企微智能表管理后台完成。请参考[企微智能表应用授权文档](https://doc.weixin.qq.com/smartsheet/s3_AIwAIxRYAP0CNl0fWP2hTSV2zoDWH_a?scode=AGEAtQdGAEYb214YmtAIwAIxRYAP0)进行配置。
 
+调用企微相关接口时需要使用企业ID(corpid)和应用secret来获取access_token，cropid获取方式请参考[术语说明-corpid](https://developer.work.weixin.qq.com/document/path/90665#corpid)，secret获取方式请参考[术语说明-secret](https://developer.work.weixin.qq.com/document/path/90665#secret)。
+
+调用企业微信接口需要在企业微信后台配置可信IP，仅所配IP可调用企业微信接口。
+
 
 ## 安装
 

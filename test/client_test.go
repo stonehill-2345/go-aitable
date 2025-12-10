@@ -16,7 +16,7 @@ func TestNewClient(t *testing.T) {
 	// 测试创建企微智能表客户端
 	c, err := aitable.NewClient[option.WeComConfig](ctx,
 		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("corp_id", "app-wpzm", "zb4iex732fl4x7va149a1o8pc0688nf1"),
+		option.WithWeComAuth("corp_id", "zb4iex732fl4x7va149a1o8pc0688nf1"),
 	)
 	assert.NoError(t, err)
 	assert.NotNil(t, c)
@@ -60,7 +60,7 @@ func TestGetRecordService(t *testing.T) {
 	// 创建客户端
 	client, err := aitable.NewClient[option.WeComConfig](ctx,
 		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("corp_id", "app_key", "app_secret"),
+		option.WithWeComAuth("corp_id", "app_secret"),
 	)
 	assert.NoError(t, err)
 	assert.NotNil(t, client)
@@ -93,7 +93,7 @@ func TestGetTableService(t *testing.T) {
 	// 创建客户端
 	client, err := aitable.NewClient[option.WeComConfig](ctx,
 		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("corp_id", "app_key", "app_secret"),
+		option.WithWeComAuth("corp_id", "app_secret"),
 	)
 	assert.NoError(t, err)
 	assert.NotNil(t, client)

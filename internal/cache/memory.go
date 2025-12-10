@@ -28,21 +28,21 @@ func NewMemoryCache() *MemoryCache {
 // Get 获取缓存值
 func (c *MemoryCache) Get(ctx context.Context, key string) (string, error) {
 	c.mu.RLock()
-	defer c.mu.RUnlock()
-
 	item, ok := c.cache[key]
+	c.mu.RUnlock()
+
 	if !ok {
 		return "", nil
 	}
 
-	// 检查是否过期
+	// 过期判断
 	if time.Now().After(item.expiration) {
-		// 过期，删除缓存项
-		c.mu.RUnlock()
+		// 过期后再加写锁，双检
 		c.mu.Lock()
-		delete(c.cache, key)
+		if item2, ok2 := c.cache[key]; ok2 && time.Now().After(item2.expiration) {
+			delete(c.cache, key)
+		}
 		c.mu.Unlock()
-		c.mu.RLock()
 		return "", nil
 	}
 

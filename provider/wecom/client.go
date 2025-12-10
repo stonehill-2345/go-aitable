@@ -433,14 +433,15 @@ type GetAccessTokenResponse struct {
 }
 
 // getAccessToken 获取token
-func (c *Client) getAccessToken(ctx context.Context, useCache bool) (string, error) {
+func (c *Client) getAccessToken(ctx context.Context) (string, error) {
 	// 生成缓存键
 	cacheKey := fmt.Sprintf("qywesmartsheet:access_token:%s", c.config.AppSecret)
 
-	if ctx.Value(AccessTokenExpiredKey) == nil && useCache {
+	if ctx.Value(AccessTokenExpiredKey) == nil {
 		// 尝试从缓存获取
 		token, err := c.tokenCache.Get(ctx, cacheKey)
 		if err == nil && token != "" {
+			c.logger.Info("get accessToken from cache success, cacheKey: %s, token: %s", cacheKey, token)
 			return token, nil
 		}
 	}
@@ -474,6 +475,8 @@ func (c *Client) getAccessToken(ctx context.Context, useCache bool) (string, err
 	// 缓存token
 	if err := c.tokenCache.Set(ctx, cacheKey, response.AccessToken, time.Duration(response.ExpiresIn)*time.Second); err != nil {
 		c.logger.Warn("Cache token failed", "err", err)
+	} else {
+		c.logger.Info("Cache token success, cacheKey: %s, expiresIn: %d", cacheKey, response.ExpiresIn)
 	}
 
 	return response.AccessToken, nil
@@ -586,7 +589,7 @@ type GetRecordsResponse struct {
 
 // GetRecords 查询记录
 func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRecordsResponse, error) {
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -643,7 +646,7 @@ type AddRecordsResponse struct {
 // AddRecords 新增记录
 func (c *Client) AddRecords(ctx context.Context, req *AddRecordsRequest) (*AddRecordsResponse, error) {
 	// 获取access token
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -701,7 +704,7 @@ type UpdateRecordsResponse struct {
 // UpdateRecords 更新记录
 func (c *Client) UpdateRecords(ctx context.Context, req *UpdateRecordsRequest) (*UpdateRecordsResponse, error) {
 	// 获取access token
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -755,7 +758,7 @@ type DeleteRecordsResponse struct {
 // DeleteRecords 删除记录
 func (c *Client) DeleteRecords(ctx context.Context, req *DeleteRecordsRequest) (*DeleteRecordsResponse, error) {
 	// 获取access token
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -823,7 +826,7 @@ type GetDocBaseInfoResponse struct {
 // GetDocBaseInfo 获取文档基础信息
 func (c *Client) GetDocBaseInfo(ctx context.Context, docID string) (*GetDocBaseInfoResponse, error) {
 	// 获取access token
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -882,7 +885,7 @@ type UploadDocImageResponse struct {
 // UploadWebDocImage 上传文档图片
 func (c *Client) UploadWebDocImage(ctx context.Context, docID, base64Content string) (*UploadDocImageResponse, error) {
 	// 获取access token
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -988,7 +991,7 @@ type CreateDocResponse struct {
 // CreateDoc 创建文档
 func (c *Client) CreateDoc(ctx context.Context, req *CreateDocRequest) (*CreateDocResponse, error) {
 	// 获取access token
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1043,7 +1046,7 @@ type SheetInfo struct {
 // GetSheet 查询子表
 func (c *Client) GetSheet(ctx context.Context, req *GetSheetRequest) (*GetSheetResponse, error) {
 	// 获取access token
-	accessToken, err := c.getAccessToken(ctx, true)
+	accessToken, err := c.getAccessToken(ctx)
 	if err != nil {
 		return nil, err
 	}

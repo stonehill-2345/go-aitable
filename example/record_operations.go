@@ -32,7 +32,7 @@ func RecordOperationsExample() {
 	fmt.Println("=== 创建泛型客户端 ===")
 	client, err := aitable.NewClient[option.WeComConfig](ctx,
 		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("your-corp-id", "your-app-key", "your-app-secret"),
+		option.WithWeComAuth("your-corp-id", "your-app-secret"),
 	)
 	if err != nil {
 		log.Fatalf("创建客户端失败: %v", err)
