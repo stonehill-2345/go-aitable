@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stonehill-2345/go-aitable/core"
 )
 
 // ParseTableRecord 适用于V2版本，解析动态结构对比（map[string][]any）
@@ -96,6 +98,29 @@ func ParseTableRecord[T any](values map[string]any) T {
 							fieldValue.Set(reflect.ValueOf(cell.GetImage()[0]))
 						} else if fieldValue.Kind() == reflect.String {
 							fieldValue.SetString(cell.GetImage()[0].ImageUrl)
+						} else if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.Struct && fieldValue.Type().Elem().Name() == "ImageValue" && fieldValue.Type().Elem().PkgPath() == "github.com/stonehill-2345/go-aitable/core" {
+							// 处理[]core.ImageValue类型
+							imageValues := cell.GetImage()
+							coreImageValues := make([]core.ImageValue, 0, len(imageValues))
+							for _, img := range imageValues {
+								coreImageValues = append(coreImageValues, core.ImageValue{
+									ID:     img.ID,
+									URL:    img.ImageUrl,
+									Width:  img.Width,
+									Height: img.Height,
+								})
+							}
+							fieldValue.Set(reflect.ValueOf(coreImageValues))
+						} else if fieldValue.Kind() == reflect.Struct && fieldValue.Type().Name() == "ImageValue" && fieldValue.Type().PkgPath() == "github.com/stonehill-2345/go-aitable/core" {
+							// 处理单个core.ImageValue类型
+							img := cell.GetImage()[0]
+							coreImageValue := core.ImageValue{
+								ID:     img.ID,
+								URL:    img.ImageUrl,
+								Width:  img.Width,
+								Height: img.Height,
+							}
+							fieldValue.Set(reflect.ValueOf(coreImageValue))
 						}
 					}
 				}
@@ -205,11 +230,67 @@ func BuildTableRecord[T any](value T) map[string]any {
 					continue
 				}
 				result[fieldName] = fv.Interface()
+			} else if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
+				// 支持core.ImageValue切片类型
+				if fv.Len() == 0 { // 空切片不做处理
+					continue
+				}
+				// 转换为[]CellImageValue
+				imageValues := make([]CellImageValue, 0, fv.Len())
+				for j := 0; j < fv.Len(); j++ {
+					elem := fv.Index(j)
+					urlField := elem.FieldByName("URL")
+					widthField := elem.FieldByName("Width")
+					heightField := elem.FieldByName("Height")
+
+					// 检查URL字段是否有效且非空
+					if urlField.IsValid() && urlField.Kind() == reflect.String && urlField.String() != "" {
+						cellImage := CellImageValue{
+							ImageUrl: urlField.String(),
+						}
+						// 检查Width和Height字段是否有效
+						if widthField.IsValid() && widthField.Kind() == reflect.Int32 {
+							// 使用Int()方法获取值，然后转换为int32
+							cellImage.Width = int32(widthField.Int())
+						}
+						if heightField.IsValid() && heightField.Kind() == reflect.Int32 {
+							// 使用Int()方法获取值，然后转换为int32
+							cellImage.Height = int32(heightField.Int())
+						}
+						imageValues = append(imageValues, cellImage)
+					}
+				}
+				if len(imageValues) > 0 {
+					result[fieldName] = imageValues
+				}
 			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(CellImageValue{}) {
 				if fv.Interface().(CellImageValue).ImageUrl == "" { // 零值空字符串不做处理
 					continue
 				}
 				result[fieldName] = []CellImageValue{fv.Interface().(CellImageValue)}
+			} else if fv.Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
+				// 支持单个core.ImageValue类型
+				// 修复：当fv.Kind()是reflect.Struct时，fv.Type()已经是具体的结构体类型，不需要再调用.Elem()
+			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(core.ImageValue{}) {
+				// 支持单个core.ImageValue类型
+				urlField := fv.FieldByName("URL")
+				if urlField.IsValid() && urlField.Kind() == reflect.String && urlField.String() != "" {
+					cellImage := CellImageValue{
+						ImageUrl: urlField.String(),
+					}
+					// 检查Width和Height字段是否有效
+					widthField := fv.FieldByName("Width")
+					heightField := fv.FieldByName("Height")
+					if widthField.IsValid() && widthField.Kind() == reflect.Int32 {
+						// 使用Int()方法获取值，然后转换为int32
+						cellImage.Width = int32(widthField.Int())
+					}
+					if heightField.IsValid() && heightField.Kind() == reflect.Int32 {
+						// 使用Int()方法获取值，然后转换为int32
+						cellImage.Height = int32(heightField.Int())
+					}
+					result[fieldName] = []CellImageValue{cellImage}
+				}
 			} else if fv.Kind() == reflect.String && fv.String() != "" { // 零值空字符串不做处理
 				result[fieldName] = []CellImageValue{{ImageUrl: fv.String()}}
 			}

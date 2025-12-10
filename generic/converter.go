@@ -3,181 +3,585 @@ package generic
 import (
 	"fmt"
 	"reflect"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
 
-	"github.com/stonehill-2345/go-aitable/model"
+	"github.com/stonehill-2345/go-aitable/core"
 )
 
-// GenericConverter 通用泛型转换器实现
-type GenericConverter[S, P, T model.BusinessModel] struct {
-	// FieldMap 字段映射规则：业务字段 → 平台字段
-	FieldMap map[string]string
-	// PlatformFieldMap 平台字段 → 业务字段映射（反向映射）
-	PlatformFieldMap map[string]string
+// CellTextValue 文本类型
+type CellTextValue struct {
+	Type string `json:"type,omitempty"`
+	Text string `json:"text,omitempty"`
+	Link string `json:"link,omitempty"`
 }
 
-// NewGenericConverter 创建泛型转换器实例
-func NewGenericConverter[S, P, T model.BusinessModel](fieldMap map[string]string) *GenericConverter[S, P, T] {
-	// 自动生成反向映射
-	platformFieldMap := make(map[string]string)
-	for k, v := range fieldMap {
-		platformFieldMap[v] = k
-	}
-
-	return &GenericConverter[S, P, T]{
-		FieldMap:         fieldMap,
-		PlatformFieldMap: platformFieldMap,
-	}
+// CellImageValue 图片类型
+type CellImageValue struct {
+	ID       string `json:"id,omitempty"`
+	Title    string `json:"title,omitempty"`
+	ImageUrl string `json:"image_url,omitempty"`
+	Width    int    `json:"width,omitempty"`
+	Height   int    `json:"height,omitempty"`
 }
 
-// BusinessToStandard 业务模型 → 标准模型
-func (c *GenericConverter[S, P, T]) BusinessToStandard(business T) (S, error) {
-	var standard S
-	stdType := reflect.TypeOf(standard)
-	var stdVal reflect.Value
+// Cell 定义单元格接口
+type Cell interface {
+	GetFloat() float64
+	GetText() []string
+	GetUrl() []CellTextValue
+	GetImages() []CellImageValue
+	IsEmpty() bool
+}
 
-	// 根据S的类型创建合适的实例
-	if stdType.Kind() == reflect.Ptr {
-		// 如果S是指针类型，创建指向新实例的指针
-		stdElem := reflect.New(stdType.Elem())
-		stdVal = stdElem.Elem()
-		reflect.ValueOf(&standard).Elem().Set(stdElem)
-	} else {
-		// 如果S是值类型，直接使用变量
-		stdVal = reflect.ValueOf(&standard).Elem()
+// GenericCell 实现Cell接口
+type GenericCell struct {
+	original any
+	text     []string
+	url      []CellTextValue
+	images   []CellImageValue
+	number   float64
+	isSet    bool
+}
+
+// ParseCell 解析单元格数据
+func ParseCell(v any) Cell {
+	cell := &GenericCell{original: v}
+	cell.parse()
+	return cell
+}
+
+// parse 解析原始数据
+func (c *GenericCell) parse() {
+	if c.isSet {
+		return
 	}
 
-	// 检查business是否是指针类型
-	bizVal := reflect.ValueOf(business)
-	if bizVal.Kind() == reflect.Ptr {
-		bizVal = bizVal.Elem()
+	switch val := c.original.(type) {
+	case string:
+		c.text = []string{val}
+	case float64:
+		c.number = val
+		c.text = []string{strconv.FormatFloat(val, 'f', -1, 64)}
+	case int:
+		c.number = float64(val)
+		c.text = []string{strconv.Itoa(val)}
+	case []interface{}:
+		c.parseArray(val)
+	case map[string]interface{}:
+		c.parseMap(val)
+	case time.Time:
+		c.text = []string{val.Format(time.RFC3339)}
+	default:
+		c.text = []string{fmt.Sprintf("%v", val)}
 	}
-	bizType := bizVal.Type()
 
-	// 初始化Values映射
-	values := make(map[string]interface{})
+	c.isSet = true
+}
 
-	// 遍历业务模型字段
-	for i := 0; i < bizType.NumField(); i++ {
-		field := bizType.Field(i)
-		fieldName := field.Name
-		fieldValue := bizVal.Field(i)
+// parseArray 解析数组类型
+func (c *GenericCell) parseArray(val []interface{}) {
+	if len(val) == 0 {
+		return
+	}
 
-		// 从标签获取映射的字段名
-		nameTag := field.Tag.Get("name")
-		if nameTag == "" {
-			// 如果没有name标签，使用JSON标签或字段名
-			jsonTag := field.Tag.Get("json")
-			if jsonTag != "" {
-				nameTag = jsonTag
-			} else {
-				nameTag = fieldName
+	first := val[0]
+	switch first.(type) {
+	case map[string]interface{}:
+		for _, item := range val {
+			if m, ok := item.(map[string]interface{}); ok {
+				if link, ok := c.parseLink(m); ok {
+					c.url = append(c.url, link)
+					c.text = append(c.text, link.Text)
+				} else if image, ok := c.parseImage(m); ok {
+					c.images = append(c.images, image)
+				}
 			}
 		}
-
-		// 将字段值添加到Values映射
-		values[nameTag] = fieldValue.Interface()
+	default:
+		for _, item := range val {
+			c.text = append(c.text, fmt.Sprintf("%v", item))
+		}
 	}
-
-	// 设置StandardRecord字段
-	stdVal.FieldByName("RecordID").SetString(business.GetRecordID())
-	stdVal.FieldByName("Values").Set(reflect.ValueOf(values))
-
-	return standard, nil
 }
 
-// StandardToPlatform 标准模型 → 平台模型
-func (c *GenericConverter[S, P, T]) StandardToPlatform(standard S) (P, error) {
-	platform := new(P)
-
-	// 这里需要平台特定的转换逻辑
-	// 实际实现时需要根据不同平台模型的结构进行转换
-
-	return *platform, nil
-}
-
-// PlatformToStandard 平台模型 → 标准模型
-func (c *GenericConverter[S, P, T]) PlatformToStandard(platform P) (S, error) {
-	standard := new(S)
-
-	// 这里需要平台特定的转换逻辑
-	// 实际实现时需要根据不同平台模型的结构进行转换
-
-	return *standard, nil
-}
-
-// StandardToBusiness 标准模型 → 业务模型
-func (c *GenericConverter[S, P, T]) StandardToBusiness(standard S) (T, error) {
-	var business T
-	bizType := reflect.TypeOf(business)
-	var bizVal reflect.Value
-
-	// 根据T的类型创建合适的实例
-	if bizType.Kind() == reflect.Ptr {
-		// 如果T是指针类型，创建指向新实例的指针
-		bizElem := reflect.New(bizType.Elem())
-		bizVal = bizElem.Elem()
-		reflect.ValueOf(&business).Elem().Set(bizElem)
+// parseMap 解析映射类型
+func (c *GenericCell) parseMap(val map[string]interface{}) {
+	if link, ok := c.parseLink(val); ok {
+		c.url = append(c.url, link)
+		c.text = append(c.text, link.Text)
+	} else if image, ok := c.parseImage(val); ok {
+		c.images = append(c.images, image)
 	} else {
-		// 如果T是值类型，直接使用变量
-		bizVal = reflect.ValueOf(&business).Elem()
+		c.text = []string{fmt.Sprintf("%v", val)}
+	}
+}
+
+// parseLink 解析链接
+func (c *GenericCell) parseLink(m map[string]interface{}) (CellTextValue, bool) {
+	if m["text"] == nil {
+		return CellTextValue{}, false
 	}
 
-	// 检查standard是否是指针类型
+	text, ok := m["text"].(string)
+	if !ok {
+		return CellTextValue{}, false
+	}
+
+	linkType := ""
+	if t, ok := m["type"].(string); ok {
+		linkType = t
+	}
+
+	link := ""
+	if l, ok := m["link"].(string); ok {
+		link = l
+	}
+
+	return CellTextValue{
+		Type: linkType,
+		Text: text,
+		Link: link,
+	}, true
+}
+
+// parseImage 解析图片
+func (c *GenericCell) parseImage(m map[string]interface{}) (CellImageValue, bool) {
+	if m["image_url"] == nil {
+		return CellImageValue{}, false
+	}
+
+	imageUrl, ok := m["image_url"].(string)
+	if !ok {
+		return CellImageValue{}, false
+	}
+
+	id := ""
+	if i, ok := m["id"].(string); ok {
+		id = i
+	}
+
+	title := ""
+	if t, ok := m["title"].(string); ok {
+		title = t
+	}
+
+	width := 0
+	height := 0
+
+	if w, ok := m["width"].(float64); ok {
+		width = int(w)
+	}
+
+	if h, ok := m["height"].(float64); ok {
+		height = int(h)
+	}
+
+	return CellImageValue{
+		ID:       id,
+		Title:    title,
+		ImageUrl: imageUrl,
+		Width:    width,
+		Height:   height,
+	}, true
+}
+
+// GetFloat 获取数字值
+func (c *GenericCell) GetFloat() float64 {
+	c.parse()
+	return c.number
+}
+
+// GetText 获取文本值
+func (c *GenericCell) GetText() []string {
+	c.parse()
+	return c.text
+}
+
+// GetUrl 获取链接值
+func (c *GenericCell) GetUrl() []CellTextValue {
+	c.parse()
+	return c.url
+}
+
+// GetImages 获取图片值
+func (c *GenericCell) GetImages() []CellImageValue {
+	c.parse()
+	return c.images
+}
+
+// IsEmpty 检查是否为空
+func (c *GenericCell) IsEmpty() bool {
+	c.parse()
+	return len(c.text) == 0
+}
+
+// ParseTableRecord 解析表格记录
+func ParseTableRecord[T any](values map[string]any) T {
+	var result T
+	resultType := reflect.TypeOf(result)
+
+	// 如果T是指针类型，创建一个非nil的指针
+	if resultType.Kind() == reflect.Ptr {
+		// 创建结构体实例
+		structType := resultType.Elem()
+		structValue := reflect.New(structType)
+		// 将结构体实例赋值给result
+		reflect.ValueOf(&result).Elem().Set(structValue)
+		// 获取结构体值
+		v := structValue.Elem()
+		parseRecordValues(v, values)
+	} else if resultType.Kind() == reflect.Struct {
+		// 如果T是结构体类型，直接处理
+		v := reflect.ValueOf(&result).Elem()
+		parseRecordValues(v, values)
+	}
+
+	return result
+}
+
+// parseRecordValues 解析记录值到结构体字段
+func parseRecordValues(v reflect.Value, values map[string]any) {
+	// 确保我们处理的是结构体
+	if v.Kind() != reflect.Struct {
+		return
+	}
+
+	for i := 0; i < v.Type().NumField(); i++ {
+		field := v.Type().Field(i)
+		fieldName := field.Tag.Get("name")
+		fieldType := field.Tag.Get("type")
+
+		if fieldName == "" || fieldType == "" {
+			continue
+		}
+
+		if field.PkgPath != "" {
+			continue
+		}
+
+		fieldValue := v.Field(i)
+		if !fieldValue.IsValid() || !fieldValue.CanSet() {
+			continue
+		}
+
+		rawValue, ok := values[fieldName]
+		if !ok {
+			continue
+		}
+
+		if fieldType == "date" {
+			if fieldValue.Type() == reflect.TypeOf(time.Time{}) {
+				var timestamp int64
+
+				switch v := rawValue.(type) {
+				case string:
+					if ts, err := strconv.ParseInt(v, 10, 64); err == nil {
+						timestamp = ts
+					}
+				case float64:
+					timestamp = int64(v)
+				case int64:
+					timestamp = v
+				}
+
+				if timestamp > 0 {
+					t := time.UnixMilli(timestamp)
+					fieldValue.Set(reflect.ValueOf(t))
+				}
+			}
+		} else if fieldType == "number" {
+			if fieldValue.Kind() == reflect.Float64 {
+				switch v := rawValue.(type) {
+				case float64:
+					fieldValue.SetFloat(v)
+				case int:
+					fieldValue.SetFloat(float64(v))
+				case int64:
+					fieldValue.SetFloat(float64(v))
+				case string:
+					if f, err := strconv.ParseFloat(v, 64); err == nil {
+						fieldValue.SetFloat(f)
+					}
+				}
+			}
+		} else if fieldType == "text" {
+			if fieldValue.Kind() == reflect.String {
+				switch v := rawValue.(type) {
+				case string:
+					fieldValue.SetString(v)
+				case []interface{}:
+					if len(v) > 0 {
+						if m, ok := v[0].(map[string]interface{}); ok {
+							if text, ok := m["text"].(string); ok {
+								fieldValue.SetString(text)
+							}
+						}
+					}
+				}
+			}
+		} else if fieldType == "option" {
+			if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.String {
+				var texts []string
+
+				if arr, ok := rawValue.([]interface{}); ok {
+					for _, item := range arr {
+						if m, ok := item.(map[string]interface{}); ok {
+							if text, ok := m["text"].(string); ok {
+								texts = append(texts, text)
+							}
+						}
+					}
+				}
+
+				fieldValue.Set(reflect.ValueOf(texts))
+			} else if fieldValue.Kind() == reflect.String {
+				if arr, ok := rawValue.([]interface{}); ok && len(arr) > 0 {
+					if m, ok := arr[0].(map[string]interface{}); ok {
+						if text, ok := m["text"].(string); ok {
+							fieldValue.SetString(text)
+						}
+					}
+				}
+			}
+		} else if fieldType == "image" {
+			if fieldValue.Kind() == reflect.Slice {
+				elemType := fieldValue.Type().Elem()
+
+				if arr, ok := rawValue.([]interface{}); ok {
+					newSlice := reflect.MakeSlice(fieldValue.Type(), 0, len(arr))
+
+					for _, item := range arr {
+						if m, ok := item.(map[string]interface{}); ok {
+							newElem := reflect.New(elemType).Elem()
+
+							for j := 0; j < elemType.NumField(); j++ {
+								elemField := elemType.Field(j)
+								elemFieldName := elemField.Name
+								elemFieldValue := newElem.FieldByName(elemFieldName)
+
+								if !elemFieldValue.IsValid() || !elemFieldValue.CanSet() {
+									continue
+								}
+
+								// 特殊处理图片URL字段映射
+								fieldMapped := false
+								if fieldType == "image" && elemFieldName == "URL" {
+									if imageURL, ok := m["image_url"].(string); ok {
+										elemFieldValue.SetString(imageURL)
+										fieldMapped = true
+									}
+								}
+
+								if !fieldMapped {
+									var jsonFieldName string
+									if tag, ok := elemField.Tag.Lookup("json"); ok {
+										jsonFieldName = strings.Split(tag, ",")[0]
+									} else {
+										jsonFieldName = strings.ToLower(elemFieldName[:1]) + elemFieldName[1:]
+										for k := 1; k < len(jsonFieldName); k++ {
+											if unicode.IsUpper(rune(jsonFieldName[k])) {
+												jsonFieldName = jsonFieldName[:k] + "_" + strings.ToLower(jsonFieldName[k:])
+												break
+											}
+										}
+									}
+
+									rawFieldValue, ok := m[jsonFieldName]
+									if !ok {
+										continue
+									}
+
+									switch elemFieldValue.Kind() {
+									case reflect.String:
+										if s, ok := rawFieldValue.(string); ok {
+											elemFieldValue.SetString(s)
+										}
+									case reflect.Int, reflect.Int32, reflect.Int64:
+										switch v := rawFieldValue.(type) {
+										case float64:
+											elemFieldValue.SetInt(int64(v))
+										case int:
+											elemFieldValue.SetInt(int64(v))
+										case int64:
+											elemFieldValue.SetInt(v)
+										case int32:
+											elemFieldValue.SetInt(int64(v))
+										}
+									}
+								}
+							}
+
+							newSlice = reflect.Append(newSlice, newElem)
+						}
+					}
+
+					if newSlice.Len() > 0 {
+						fieldValue.Set(newSlice)
+					}
+				}
+			}
+		}
+	}
+}
+
+// BusinessModel 定义业务模型接口
+type BusinessModel interface {
+	GetRecordID() string
+	SetRecordID(string)
+	IsBusinessModel()
+}
+
+// StandardModel 定义标准模型接口
+type StandardModel[S BusinessModel] interface {
+	GetRecordID() string
+	GetValues() map[string]interface{}
+}
+
+// ModelConverter 定义模型转换器接口
+type ModelConverter[S StandardModel[B], B BusinessModel, T BusinessModel] interface {
+	StandardToBusiness(standard S) (T, error)
+	BusinessToStandard(business B) (S, error)
+}
+
+// GenericConverter 实现ModelConverter接口
+type GenericConverter[S StandardModel[B], B BusinessModel, T BusinessModel] struct {
+	FieldMap map[string]string
+}
+
+// NewGenericConverter 创建转换器实例
+func NewGenericConverter[S StandardModel[B], B BusinessModel, T BusinessModel](fieldMap map[string]string) *GenericConverter[S, B, T] {
+	return &GenericConverter[S, B, T]{
+		FieldMap: fieldMap,
+	}
+}
+
+// StandardToBusiness 标准模型转业务模型
+func (c *GenericConverter[S, B, T]) StandardToBusiness(standard S) (T, error) {
 	stdVal := reflect.ValueOf(standard)
 	if stdVal.Kind() == reflect.Ptr {
 		stdVal = stdVal.Elem()
 	}
 
-	// 获取标准模型的Values映射
 	values := stdVal.FieldByName("Values").Interface().(map[string]interface{})
+	business := ParseTableRecord[T](values)
 
-	// 遍历业务模型字段
-	fieldType := bizVal.Type()
-	for i := 0; i < fieldType.NumField(); i++ {
-		field := fieldType.Field(i)
-		fieldName := field.Name
-		fieldValue := bizVal.Field(i)
-
-		// 从标签获取映射的字段名
-		nameTag := field.Tag.Get("name")
-		if nameTag == "" {
-			// 如果没有name标签，使用JSON标签或字段名
-			jsonTag := field.Tag.Get("json")
-			if jsonTag != "" {
-				nameTag = jsonTag
-			} else {
-				nameTag = fieldName
-			}
-		}
-
-		// 从Values映射中获取对应的值并设置到业务模型
-		if val, ok := values[nameTag]; ok && fieldValue.CanSet() {
-			valType := reflect.TypeOf(val)
-			targetType := field.Type
-
-			// 类型转换
-			if valType.ConvertibleTo(targetType) {
-				fieldValue.Set(reflect.ValueOf(val).Convert(targetType))
-			}
-		}
-	}
-
-	// 设置RecordID
 	recordID := standard.GetRecordID()
 
-	// 根据business的类型选择合适的方式设置RecordID
-	if bizType.Kind() == reflect.Ptr {
-		// 如果business是指针类型，直接调用SetRecordID方法
-		reflect.ValueOf(business).MethodByName("SetRecordID").Call([]reflect.Value{reflect.ValueOf(recordID)})
-	} else {
-		// 如果business是值类型，需要通过指针调用SetRecordID方法
-		reflect.ValueOf(&business).MethodByName("SetRecordID").Call([]reflect.Value{reflect.ValueOf(recordID)})
+	// 获取business的指针，以便调用指针接收器的方法
+	businessVal := reflect.ValueOf(&business)
+	if businessVal.Kind() == reflect.Ptr {
+		businessVal = businessVal.Elem()
+	}
+
+	// 调用SetRecordID方法
+	setRecordIDMethod := businessVal.MethodByName("SetRecordID")
+	if setRecordIDMethod.IsValid() {
+		setRecordIDMethod.Call([]reflect.Value{reflect.ValueOf(recordID)})
 	}
 
 	return business, nil
 }
 
-// BatchConvert 泛型批量转换（复用单条转换逻辑）
+// BusinessToStandard 业务模型转标准模型
+func (c *GenericConverter[S, B, T]) BusinessToStandard(business T) (S, error) {
+	var standard S
+
+	stdVal := reflect.ValueOf(&standard).Elem()
+	if stdVal.Kind() == reflect.Ptr {
+		stdVal = stdVal.Elem()
+	}
+
+	recordIDField := stdVal.FieldByName("RecordID")
+	if recordIDField.IsValid() && recordIDField.CanSet() {
+		recordIDField.SetString(business.GetRecordID())
+	}
+
+	values := make(map[string]interface{})
+
+	bizVal := reflect.ValueOf(business)
+	if bizVal.Kind() == reflect.Ptr {
+		bizVal = bizVal.Elem()
+	}
+
+	bizType := bizVal.Type()
+	for i := 0; i < bizType.NumField(); i++ {
+		field := bizType.Field(i)
+		fieldName := field.Tag.Get("name")
+		if fieldName == "" {
+			continue
+		}
+
+		fieldValue := bizVal.Field(i)
+		fieldType := field.Tag.Get("type")
+		// 调试信息
+		fmt.Printf("DEBUG: Field: %s, Name: %s, TypeTag: %s, Kind: %s, Type: %s, IsSlice: %t\n",
+			field.Name, fieldName, fieldType, fieldValue.Kind(), fieldValue.Type(), fieldValue.Kind() == reflect.Slice)
+
+		// 特殊处理图片类型
+		if fieldName == "头像" || fieldType == "image" { // 更宽松的条件，确保能触发图片处理逻辑
+			fmt.Printf("DEBUG: Image field detected: %s\n", fieldName)
+			// 获取core.ImageValue的类型
+			coreImageType := reflect.TypeOf((*core.ImageValue)(nil)).Elem()
+			if fieldValue.Type().Elem() == coreImageType {
+				var imageValues []map[string]interface{}
+				for j := 0; j < fieldValue.Len(); j++ {
+					imageVal := fieldValue.Index(j)
+					imageMap := make(map[string]interface{})
+					imageMap["type"] = "image"
+					imageMap["image_url"] = imageVal.FieldByName("URL").Interface()
+					imageMap["width"] = imageVal.FieldByName("Width").Interface()
+					imageMap["height"] = imageVal.FieldByName("Height").Interface()
+					imageValues = append(imageValues, imageMap)
+				}
+				values[fieldName] = imageValues
+				continue
+			}
+		}
+
+		// 特殊处理选项类型
+		if fieldType == "option" {
+			// 处理字符串切片类型选项
+			if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.String {
+				var optionValues []map[string]interface{}
+				for j := 0; j < fieldValue.Len(); j++ {
+					optionVal := fieldValue.Index(j)
+					optionMap := make(map[string]interface{})
+					optionMap["type"] = "text"
+					optionMap["text"] = optionVal.Interface()
+					optionValues = append(optionValues, optionMap)
+				}
+				values[fieldName] = optionValues
+				continue
+			}
+			// 处理字符串类型选项
+			if fieldValue.Kind() == reflect.String {
+				optionValue := fieldValue.String()
+				if optionValue != "" {
+					optionMap := make(map[string]interface{})
+					optionMap["type"] = "text"
+					optionMap["text"] = optionValue
+					values[fieldName] = []map[string]interface{}{optionMap}
+				}
+				continue
+			}
+		}
+
+		// 默认处理
+		values[fieldName] = fieldValue.Interface()
+	}
+
+	valuesField := stdVal.FieldByName("Values")
+	if valuesField.IsValid() && valuesField.CanSet() {
+		valuesField.Set(reflect.ValueOf(values))
+	}
+
+	return standard, nil
+}
+
+// BatchConvert 批量转换
 func BatchConvert[F, R any](from []F, convertFunc func(F) (R, error)) ([]R, error) {
 	result := make([]R, 0, len(from))
 
@@ -191,6 +595,3 @@ func BatchConvert[F, R any](from []F, convertFunc func(F) (R, error)) ([]R, erro
 
 	return result, nil
 }
-
-// 泛型转换器实现了 api.ModelConverter 接口
-// 注：泛型类型的接口实现检查会在运行时根据具体类型参数确定，无需编译时检查

@@ -125,6 +125,7 @@ type PersonValue struct {
 
 // ImageValue 图片值
 type ImageValue struct {
+	ID     string `json:"id,omitempty"`     // 图片ID
 	URL    string `json:"url"`    // 图片URL
 	Width  int32  `json:"width"`  // 图片宽度
 	Height int32  `json:"height"` // 图片高度
@@ -132,7 +133,9 @@ type ImageValue struct {
 
 // FileValue 文件值
 type FileValue struct {
-	URL  string `json:"url"`  // 文件URL
-	Name string `json:"name"` // 文件名
-	Size int64  `json:"size"` // 文件大小
+	ID    string `json:"id"`    // 文件ID，唯一标识
+	Title string `json:"title"` // 文件标题
+	URL   string `json:"url"`   // 文件URL
+	Name  string `json:"name"`  // 文件名
+	Size  int64  `json:"size"`  // 文件大小
 }

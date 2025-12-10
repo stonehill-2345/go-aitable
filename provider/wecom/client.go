@@ -20,7 +20,11 @@ import (
 	"github.com/stonehill-2345/go-aitable/option"
 )
 
-const AccessTokenExpiredKey = "access_token_expired"
+// 定义自定义类型作为context键，避免键冲突
+type contextKey string
+
+// AccessTokenExpiredKey 用于标识token过期的context键
+const AccessTokenExpiredKey = contextKey("access_token_expired")
 
 // Client 企微智能表客户端
 type Client struct {
@@ -205,7 +209,7 @@ func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *api.GetRecor
 		DocID:   req.DocID,
 		SheetID: req.SheetID,
 		ViewID:  options.ViewID,
-		Offset:  options.PageNum * options.PageSize,
+		Offset:  (options.PageNum - 1) * options.PageSize,
 		Limit:   options.PageSize,
 	}
 
@@ -214,6 +218,8 @@ func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *api.GetRecor
 	if err != nil {
 		return nil, err
 	}
+
+	s.client.logger.Info("GetRecords resp: %v", resp)
 
 	// 转换为标准模型
 	standardRecords := make([]*model.StandardRecord, 0, len(resp.Records))
@@ -344,16 +350,24 @@ func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *api.Delet
 	return err
 }
 
+// CellOptionValue 选项值
+type CellOptionValue struct {
+	ID    string `json:"id,omitempty"`    // 选项ID
+	Style int    `json:"style,omitempty"` // 样式
+	Text  string `json:"text,omitempty"`  // 选项文本
+}
+
 // convertWeComRecordToStandard 转换企微记录到标准记录
 func (s *RecordServiceImpl[T]) convertWeComRecordToStandard(record Record) (model.StandardRecord, error) {
 	// 解析时间
 	createTime, _ := time.Parse(time.RFC3339, record.CreateTime)
 	updateTime, _ := time.Parse(time.RFC3339, record.UpdateTime)
 
-	// 直接转换值
+	// 处理值，将复杂结构转换为简单格式
 	values := make(map[string]interface{})
 	for field, value := range record.Values {
-		values[field] = value
+		processedValue := s.processCellValue(value)
+		values[field] = processedValue
 	}
 
 	return model.StandardRecord{
@@ -362,6 +376,54 @@ func (s *RecordServiceImpl[T]) convertWeComRecordToStandard(record Record) (mode
 		CreateTime: createTime,
 		UpdateTime: updateTime,
 	}, nil
+}
+
+// processCellValue 处理单元格值，将复杂结构转换为简单格式
+func (s *RecordServiceImpl[T]) processCellValue(value interface{}) interface{} {
+	switch v := value.(type) {
+	case []interface{}:
+		// 处理数组类型（单选、多选、文本、图片等）
+		if len(v) == 0 {
+			return nil
+		}
+
+		// 尝试将第一个元素转换为map
+		firstItem, ok := v[0].(map[string]interface{})
+		if !ok {
+			return value
+		}
+
+		// 判断数组类型
+		if _, hasText := firstItem["text"]; hasText {
+			// 文本或单选类型
+			if len(v) == 1 {
+				// 单选或文本字段，返回text值
+				if text, ok := firstItem["text"].(string); ok {
+					return text
+				}
+			} else {
+				// 多选字段，返回text数组
+				textArray := make([]string, 0, len(v))
+				for _, item := range v {
+					if itemMap, ok := item.(map[string]interface{}); ok {
+						if text, ok := itemMap["text"].(string); ok {
+							textArray = append(textArray, text)
+						}
+					}
+				}
+				return textArray
+			}
+		} else if _, hasImageUrl := firstItem["image_url"]; hasImageUrl {
+			// 图片类型，保留完整结构
+			return value
+		}
+
+		return value
+
+	default:
+		// 简单类型，直接返回
+		return value
+	}
 }
 
 // TokenResponse 授权Token响应结构体
@@ -562,8 +624,8 @@ func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRe
 		c.logger.Error("Get records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
 		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
-			return c.GetRecords(ctx, req)
+			newCtx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			c.getAccessToken(newCtx)
 		}
 		return nil, fmt.Errorf("接口返回错误, errCode:%d, errMsg:%s", response.ErrCode, response.ErrMsg)
 	}
@@ -631,8 +693,8 @@ func (c *Client) AddRecords(ctx context.Context, req *AddRecordsRequest) (*AddRe
 		c.logger.Error("Add records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
 		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
-			return c.AddRecords(ctx, req)
+			newCtx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			c.getAccessToken(newCtx)
 		}
 		return nil, fmt.Errorf("接口返回错误, errCode:%d, errMsg:%s", response.ErrCode, response.ErrMsg)
 	}
@@ -697,8 +759,8 @@ func (c *Client) UpdateRecords(ctx context.Context, req *UpdateRecordsRequest) (
 		c.logger.Error("Update records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
 		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
-			return c.UpdateRecords(ctx, req)
+			newCtx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			c.getAccessToken(newCtx)
 		}
 		return nil, fmt.Errorf("接口返回错误, errCode:%d, errMsg:%s", response.ErrCode, response.ErrMsg)
 	}
@@ -765,8 +827,8 @@ func (c *Client) DeleteRecords(ctx context.Context, req *DeleteRecordsRequest) (
 		c.logger.Error("Delete records failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
 		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
-			return c.DeleteRecords(ctx, req)
+			newCtx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			c.getAccessToken(newCtx)
 		}
 		return nil, fmt.Errorf("delete records failed: %s", response.ErrMsg)
 	}
@@ -821,8 +883,8 @@ func (c *Client) GetDocBaseInfo(ctx context.Context, docID string) (*GetDocBaseI
 		c.logger.Error("Get doc base info failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
 		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
-			return c.GetDocBaseInfo(ctx, docID)
+			newCtx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			c.getAccessToken(newCtx)
 		}
 		return nil, fmt.Errorf("get doc base info failed: %s", response.ErrMsg)
 	}
@@ -881,8 +943,8 @@ func (c *Client) UploadWebDocImage(ctx context.Context, docID, base64Content str
 		c.logger.Error("Upload doc image failed", "errCode", response.ErrCode, "errMsg", response.ErrMsg)
 		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
-			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
-			return c.UploadWebDocImage(ctx, docID, base64Content)
+			newCtx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
+			c.getAccessToken(newCtx)
 		}
 		return nil, fmt.Errorf("upload doc image failed: %s", response.ErrMsg)
 	}

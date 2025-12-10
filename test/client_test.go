@@ -8,8 +8,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/stonehill-2345/go-aitable"
 	"github.com/stonehill-2345/go-aitable/api"
+	"github.com/stonehill-2345/go-aitable/core"
 	"github.com/stonehill-2345/go-aitable/option"
-	"github.com/stonehill-2345/go-aitable/provider/wecom"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -48,15 +48,15 @@ func TestNewClientWithDingTalkConfig(t *testing.T) {
 
 // TestModel 测试业务模型
 type TestModel struct {
-	RecordID  string                 `json:"record_id"`                                               // 智能表行ID
-	UserID    float64                `json:"uid" name:"用户ID" type:"number" sort:"idx1_desc_true"`     // 用户ID
-	UserName  string                 `json:"user_name" name:"用户名" type:"text"`                        // 用户名
-	AvatarURL []wecom.CellImageValue `json:"avatar_url" name:"头像" type:"image"`                       // 用户头像
-	Gender    string                 `json:"gender" name:"性别" type:"option"`                          // 性别, 选项: 男,女,未知
-	Age       float64                `json:"age" name:"年龄" type:"number"`                             // 年龄
-	Hobby     []string               `json:"hobby" name:"爱好" type:"option"`                           // 爱好, 选项: 篮球,足球,跑步
-	DataTime  time.Time              `json:"data_time" name:"录入日期" type:"date" sort:"idx2_desc_true"` // 日期
-	Remark    string                 `json:"remark" name:"备注" type:"text"`                            // 备注
+	RecordID  string            `json:"record_id"`                                               // 智能表行ID
+	UserID    float64           `json:"uid" name:"用户ID" type:"number" sort:"idx1_desc_true"`     // 用户ID
+	UserName  string            `json:"user_name" name:"用户名" type:"text"`                        // 用户名
+	AvatarURL []core.ImageValue `json:"avatar_url" name:"头像" type:"image"`                       // 用户头像
+	Gender    string            `json:"gender" name:"性别" type:"option"`                          // 性别, 选项: 男,女,未知
+	Age       float64           `json:"age" name:"年龄" type:"number"`                             // 年龄
+	Hobby     []string          `json:"hobby" name:"爱好" type:"option"`                           // 爱好, 选项: 篮球,足球,跑步
+	DataTime  time.Time         `json:"data_time" name:"录入日期" type:"date" sort:"idx2_desc_true"` // 日期
+	Remark    string            `json:"remark" name:"备注" type:"text"`                            // 备注
 }
 
 // 实现BusinessModel约束

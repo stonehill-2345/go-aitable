@@ -24,3 +24,8 @@ func (s *StandardRecord) SetRecordID(id string) {
 
 // IsBusinessModel 实现 BusinessModel 接口
 func (s *StandardRecord) IsBusinessModel() {}
+
+// GetValues 获取字段值映射
+func (s *StandardRecord) GetValues() map[string]interface{} {
+	return s.Values
+}
