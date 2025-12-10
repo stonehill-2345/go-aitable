@@ -4,7 +4,7 @@ go 1.22.10
 
 require (
 	github.com/json-iterator/go v1.1.12
-	github.com/redis/go-redis/v9 v9.5.0
+	github.com/redis/go-redis/v9 v9.0.5
 	github.com/stretchr/testify v1.9.0
 	github.com/tidwall/gjson v1.18.0
 )

@@ -2,6 +2,8 @@ package wecom
 
 import (
 	"fmt"
+	"net/url"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strconv"
@@ -711,4 +713,30 @@ func unixAuto(n int64) time.Time {
 	}
 	// 秒级
 	return time.Unix(n, 0).Local()
+}
+
+// GetFileNameFromUrl 从URL中解析文件名
+func GetFileNameFromUrl(urlStr string) string {
+	// 检查URL是否为空
+	if urlStr == "" {
+		return ""
+	}
+
+	// 解析URL
+	u, err := url.Parse(urlStr)
+	if err != nil || u == nil {
+		return ""
+	}
+
+	// 解码URL路径
+	decodedPath, err := url.QueryUnescape(u.Path)
+	if err != nil {
+		// 如果解码失败，使用原始路径
+		decodedPath = u.Path
+	}
+
+	// 获取文件名
+	fileName := filepath.Base(decodedPath)
+
+	return fileName
 }

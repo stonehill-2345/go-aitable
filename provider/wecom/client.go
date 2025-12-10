@@ -137,37 +137,41 @@ func NewTableService(client *Client) api.TableService {
 }
 
 // CreateTable 创建表格
-func (s *TableServiceImpl) CreateTable(ctx context.Context, docName string, docType int, adminUsers []string) (*api.TableInfo, error) {
+func (s *TableServiceImpl) CreateTable(ctx context.Context, req *api.CreateTableRequest) (*api.CreateTableResponse, error) {
 	// 构建请求
-	req := &CreateDocRequest{
-		DocType:    uint32(docType),
-		DocName:    docName,
-		AdminUsers: adminUsers,
+	wecomReq := &CreateDocRequest{
+		DocType:    uint32(req.DocType),
+		DocName:    req.DocName,
+		AdminUsers: req.AdminUsers,
 	}
 
 	// 调用API创建文档
-	resp, err := s.client.CreateDoc(ctx, req)
+	resp, err := s.client.CreateDoc(ctx, wecomReq)
 	if err != nil {
 		return nil, err
 	}
 
-	return &api.TableInfo{
+	tableInfo := &api.TableInfo{
 		DocID: resp.DocID,
 		URL:   resp.URL,
+	}
+
+	return &api.CreateTableResponse{
+		TableInfo: tableInfo,
 	}, nil
 }
 
 // GetSheets 查询子表
-func (s *TableServiceImpl) GetSheets(ctx context.Context, docID string, sheetID string, needAllTypeSheet bool) ([]api.SheetInfo, error) {
+func (s *TableServiceImpl) GetSheets(ctx context.Context, req *api.GetSheetsRequest) (*api.GetSheetsResponse, error) {
 	// 构建请求
-	req := &GetSheetRequest{
-		DocID:            docID,
-		SheetID:          sheetID,
-		NeedAllTypeSheet: needAllTypeSheet,
+	wecomReq := &GetSheetRequest{
+		DocID:            req.DocID,
+		SheetID:          req.SheetID,
+		NeedAllTypeSheet: req.NeedAllTypeSheet,
 	}
 
 	// 调用API查询子表
-	resp, err := s.client.GetSheet(ctx, req)
+	resp, err := s.client.GetSheet(ctx, wecomReq)
 	if err != nil {
 		return nil, err
 	}
@@ -183,38 +187,32 @@ func (s *TableServiceImpl) GetSheets(ctx context.Context, docID string, sheetID 
 		}
 	}
 
-	return apiSheetInfos, nil
+	return &api.GetSheetsResponse{
+		Sheets: apiSheetInfos,
+	}, nil
 }
 
 // GetRecords 获取记录列表
-func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, tableID string, opts ...api.RecordOption) ([]T, int64, error) {
+func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *api.GetRecordsRequest) (*api.GetRecordsResponse[T], error) {
 	// 处理选项
 	options := &api.RecordOptions{}
-	for _, opt := range opts {
-		opt(options)
+	if req.Options != nil {
+		options = req.Options
 	}
-
-	// 解析tableID（假设格式为 docid_sheetid）
-	parts := strings.Split(tableID, "_")
-	if len(parts) != 2 {
-		return nil, 0, fmt.Errorf("invalid tableID format, expected docid_sheetid")
-	}
-	docID := parts[0]
-	sheetID := parts[1]
 
 	// 构建企微请求
-	req := &GetRecordsRequest{
-		DocID:   docID,
-		SheetID: sheetID,
+	wecomReq := &GetRecordsRequest{
+		DocID:   req.DocID,
+		SheetID: req.SheetID,
 		ViewID:  options.ViewID,
 		Offset:  options.PageNum * options.PageSize,
 		Limit:   options.PageSize,
 	}
 
 	// 调用企微API
-	resp, err := s.client.GetRecords(ctx, req)
+	resp, err := s.client.GetRecords(ctx, wecomReq)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	// 转换为标准模型
@@ -223,7 +221,7 @@ func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, tableID string, o
 		// 转换企微记录到标准记录
 		standardRecord, err := s.convertWeComRecordToStandard(record)
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		standardRecords = append(standardRecords, &standardRecord)
 	}
@@ -233,65 +231,44 @@ func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, tableID string, o
 	for _, standard := range standardRecords {
 		business, err := s.converter.StandardToBusiness(standard)
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		businessRecords = append(businessRecords, business)
 	}
 
-	return businessRecords, int64(resp.Total), nil
+	return &api.GetRecordsResponse[T]{
+		Records: businessRecords,
+		Total:   int64(resp.Total),
+	}, nil
 }
 
 // CreateRecords 创建记录
-func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, tableID string, records []T) ([]string, error) {
-	// 转换业务模型到标准模型
-	standardRecords := make([]*model.StandardRecord, 0, len(records))
-	for _, record := range records {
-		standard, err := s.converter.BusinessToStandard(record)
-		if err != nil {
-			return nil, err
-		}
-		standardRecords = append(standardRecords, standard)
-	}
-
+func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *api.CreateRecordsRequest[T]) (*api.CreateRecordsResponse, error) {
 	// 转换为企微请求
 	wecomRecords := make([]struct {
-		Values map[string][]CellTextValue `json:"values"`
-	}, 0, len(standardRecords))
-	for _, standard := range standardRecords {
-		wecomRecord := struct {
-			Values map[string][]CellTextValue `json:"values"`
-		}{
-			Values: make(map[string][]CellTextValue),
-		}
-		// 转换标准值到企微值
-		for field, value := range standard.Values {
-			wecomRecord.Values[field] = []CellTextValue{
-				{
-					Type: "text",
-					Text: fmt.Sprintf("%v", value),
-				},
-			}
-		}
-		wecomRecords = append(wecomRecords, wecomRecord)
-	}
+		Values map[string]any `json:"values"`
+	}, 0, len(req.Records))
 
-	// 解析tableID
-	parts := strings.Split(tableID, "_")
-	if len(parts) != 2 {
-		return nil, fmt.Errorf("invalid tableID format, expected docid_sheetid")
+	// 使用 BuildTableRecord 构建动态值
+	for _, businessRecord := range req.Records {
+		// 直接使用业务模型构建动态记录
+		values := BuildTableRecord(businessRecord)
+		wecomRecords = append(wecomRecords, struct {
+			Values map[string]any `json:"values"`
+		}{
+			Values: values,
+		})
 	}
-	docID := parts[0]
-	sheetID := parts[1]
 
 	// 构建请求
-	req := &AddRecordsRequest{
-		DocID:   docID,
-		SheetID: sheetID,
+	wecomReq := &AddRecordsRequest{
+		DocID:   req.DocID,
+		SheetID: req.SheetID,
 		Records: wecomRecords,
 	}
 
 	// 调用企微API
-	resp, err := s.client.AddRecords(ctx, req)
+	resp, err := s.client.AddRecords(ctx, wecomReq)
 	if err != nil {
 		return nil, err
 	}
@@ -302,98 +279,69 @@ func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, tableID string
 		recordIDs = append(recordIDs, record.RecordID)
 	}
 
-	return recordIDs, nil
+	return &api.CreateRecordsResponse{
+		RecordIDs: recordIDs,
+	}, nil
 }
 
 // UpdateRecords 更新记录
-func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, tableID string, records []T) error {
-	// 转换业务模型到标准模型
-	standardRecords := make([]*model.StandardRecord, 0, len(records))
-	for _, record := range records {
-		standard, err := s.converter.BusinessToStandard(record)
+func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.UpdateRecordsRequest[T]) error {
+	// 转换为企微请求
+	wecomRecords := make([]struct {
+		RecordID string         `json:"record_id"`
+		Values   map[string]any `json:"values"`
+	}, 0, len(req.Records))
+
+	// 使用 CompareTableRecord 构建动态更新值
+	for _, businessRecord := range req.Records {
+		// 获取记录ID
+		standardRecord, err := s.converter.BusinessToStandard(businessRecord)
 		if err != nil {
 			return err
 		}
-		standardRecords = append(standardRecords, standard)
-	}
+		recordID := standardRecord.GetRecordID()
 
-	// 转换为企微请求
-	wecomRecords := make([]struct {
-		RecordID string                     `json:"record_id"`
-		Values   map[string][]CellTextValue `json:"values"`
-	}, 0, len(standardRecords))
-	for _, standard := range standardRecords {
-		wecomRecord := struct {
-			RecordID string                     `json:"record_id"`
-			Values   map[string][]CellTextValue `json:"values"`
+		// 构建更新值
+		values := BuildTableRecord(businessRecord)
+		wecomRecords = append(wecomRecords, struct {
+			RecordID string         `json:"record_id"`
+			Values   map[string]any `json:"values"`
 		}{
-			RecordID: standard.GetRecordID(),
-			Values:   make(map[string][]CellTextValue),
-		}
-		// 转换标准值到企微值
-		for field, value := range standard.Values {
-			wecomRecord.Values[field] = []CellTextValue{
-				{
-					Type: "text",
-					Text: fmt.Sprintf("%v", value),
-				},
-			}
-		}
-		wecomRecords = append(wecomRecords, wecomRecord)
+			RecordID: recordID,
+			Values:   values,
+		})
 	}
-
-	// 解析tableID
-	parts := strings.Split(tableID, "_")
-	if len(parts) != 2 {
-		return fmt.Errorf("invalid tableID format, expected docid_sheetid")
-	}
-	docID := parts[0]
-	sheetID := parts[1]
 
 	// 构建请求
-	req := &UpdateRecordsRequest{
-		DocID:   docID,
-		SheetID: sheetID,
+	wecomReq := &UpdateRecordsRequest{
+		DocID:   req.DocID,
+		SheetID: req.SheetID,
 		Records: wecomRecords,
 	}
 
 	// 调用企微API
-	_, err := s.client.UpdateRecords(ctx, req)
+	_, err := s.client.UpdateRecords(ctx, wecomReq)
 	return err
 }
 
 // DeleteRecords 删除记录
-func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, tableID string, records []T) error {
+func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *api.DeleteRecordsRequest[T]) error {
 	// 提取记录ID
-	recordIDs := make([]string, 0, len(records))
-	for _, record := range records {
+	recordIDs := make([]string, 0, len(req.Records))
+	for _, record := range req.Records {
 		recordIDs = append(recordIDs, record.GetRecordID())
 	}
 
-	// 解析tableID
-	parts := strings.Split(tableID, "_")
-	if len(parts) != 2 {
-		return fmt.Errorf("invalid tableID format, expected docid_sheetid")
-	}
-	docID := parts[0]
-	sheetID := parts[1]
-
 	// 构建请求
-	req := &DeleteRecordsRequest{
-		DocID:     docID,
-		SheetID:   sheetID,
+	wecomReq := &DeleteRecordsRequest{
+		DocID:     req.DocID,
+		SheetID:   req.SheetID,
 		RecordIDs: recordIDs,
 	}
 
 	// 调用企微API
-	_, err := s.client.DeleteRecords(ctx, req)
+	_, err := s.client.DeleteRecords(ctx, wecomReq)
 	return err
-}
-
-// BatchGetByField 批量根据字段获取记录
-func (s *RecordServiceImpl[T]) BatchGetByField(ctx context.Context, tableID string, fieldName string, values []string) ([]T, error) {
-	// TODO: 实现批量查询功能
-	return nil, fmt.Errorf("BatchGetByField not implemented")
 }
 
 // convertWeComRecordToStandard 转换企微记录到标准记录
@@ -402,12 +350,10 @@ func (s *RecordServiceImpl[T]) convertWeComRecordToStandard(record Record) (mode
 	createTime, _ := time.Parse(time.RFC3339, record.CreateTime)
 	updateTime, _ := time.Parse(time.RFC3339, record.UpdateTime)
 
-	// 转换值
+	// 直接转换值
 	values := make(map[string]interface{})
-	for field, cellValues := range record.Values {
-		if len(cellValues) > 0 {
-			values[field] = cellValues[0].Text
-		}
+	for field, value := range record.Values {
+		values[field] = value
 	}
 
 	return model.StandardRecord{
@@ -543,12 +489,12 @@ type Sort struct {
 
 // Record 记录信息
 type Record struct {
-	RecordID    string                     `json:"record_id"`    // 记录ID
-	CreateTime  string                     `json:"create_time"`  // 创建时间
-	UpdateTime  string                     `json:"update_time"`  // 更新时间
-	Values      map[string][]CellTextValue `json:"values"`       // 单元格值
-	CreatorName string                     `json:"creator_name"` // 创建者姓名
-	UpdaterName string                     `json:"updater_name"` // 更新者姓名
+	RecordID    string         `json:"record_id"`    // 记录ID
+	CreateTime  string         `json:"create_time"`  // 创建时间
+	UpdateTime  string         `json:"update_time"`  // 更新时间
+	Values      map[string]any `json:"values"`       // 单元格值
+	CreatorName string         `json:"creator_name"` // 创建者姓名
+	UpdaterName string         `json:"updater_name"` // 更新者姓名
 }
 
 // CellTextValue 单元格值
@@ -600,13 +546,14 @@ func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRe
 	// 发送请求
 	respBody, err := c.doRequest(ctx, http.MethodPost, urlStr, req)
 	if err != nil {
+		c.logger.Error("GetRecords CallApi err", "err", err)
 		return nil, err
 	}
 
 	// 解析响应
 	var response GetRecordsResponse
 	if err := jsoniter.Unmarshal(respBody, &response); err != nil {
-		c.logger.Error("Unmarshal response error", "err", err, "response", string(respBody))
+		c.logger.Error("GetRecords Unmarshal err", "err", err, "response", string(respBody))
 		return nil, err
 	}
 
@@ -618,7 +565,7 @@ func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRe
 			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
 			return c.GetRecords(ctx, req)
 		}
-		return nil, fmt.Errorf("get records failed: %s", response.ErrMsg)
+		return nil, fmt.Errorf("接口返回错误, errCode:%d, errMsg:%s", response.ErrCode, response.ErrMsg)
 	}
 
 	return &response, nil
@@ -630,7 +577,7 @@ type AddRecordsRequest struct {
 	SheetID string `json:"sheet_id"` // 表格ID，必填
 	KeyType string `json:"key_type"` // 键类型，必填，使用 CELL_VALUE_KEY_TYPE_FIELD_TITLE（key用字段标题表示）CELL_VALUE_KEY_TYPE_FIELD_ID	（key用字段ID表示）
 	Records []struct {
-		Values map[string][]CellTextValue `json:"values"` // 单元格值，必填
+		Values map[string]any `json:"values"` // 单元格值，必填
 	} `json:"records"` // 记录列表，必填
 }
 
@@ -652,7 +599,15 @@ func (c *Client) AddRecords(ctx context.Context, req *AddRecordsRequest) (*AddRe
 	}
 
 	// 设置默认值
-	req.KeyType = "CELL_VALUE_KEY_TYPE_FIELD_TITLE"
+	if req.KeyType == "" {
+		req.KeyType = "CELL_VALUE_KEY_TYPE_FIELD_TITLE"
+	}
+
+	// 自动检测并处理图片字段
+	for i := range req.Records {
+		c.UploadAndReplaceImageURL(ctx, req.DocID, req.Records[i].Values)
+	}
+	c.logger.Info("AddRecords req", req)
 
 	// 构建请求URL
 	urlStr := fmt.Sprintf("%s/cgi-bin/wedoc/smartsheet/add_records?access_token=%s", c.config.QiWeiDomain, accessToken)
@@ -660,13 +615,14 @@ func (c *Client) AddRecords(ctx context.Context, req *AddRecordsRequest) (*AddRe
 	// 发送请求
 	respBody, err := c.doRequest(ctx, http.MethodPost, urlStr, req)
 	if err != nil {
+		c.logger.Error("AddRecords CallApi err", "err", err, "reqbody", string(respBody))
 		return nil, err
 	}
 
 	// 解析响应
 	var response AddRecordsResponse
 	if err := jsoniter.Unmarshal(respBody, &response); err != nil {
-		c.logger.Error("Unmarshal response error", "err", err, "response", string(respBody))
+		c.logger.Error("AddRecords Unmarshal err", "err", err, "reqbody", string(respBody), "response", string(respBody))
 		return nil, err
 	}
 
@@ -678,7 +634,7 @@ func (c *Client) AddRecords(ctx context.Context, req *AddRecordsRequest) (*AddRe
 			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
 			return c.AddRecords(ctx, req)
 		}
-		return nil, fmt.Errorf("add records failed: %s", response.ErrMsg)
+		return nil, fmt.Errorf("接口返回错误, errCode:%d, errMsg:%s", response.ErrCode, response.ErrMsg)
 	}
 
 	return &response, nil
@@ -690,8 +646,8 @@ type UpdateRecordsRequest struct {
 	SheetID string `json:"sheet_id"` // 表格ID，必填
 	KeyType string `json:"key_type"` // 键类型，必填，使用 CELL_VALUE_KEY_TYPE_FIELD_TITLE（key用字段标题表示）CELL_VALUE_KEY_TYPE_FIELD_ID	（key用字段ID表示）
 	Records []struct {
-		RecordID string                     `json:"record_id"` // 记录ID，必填
-		Values   map[string][]CellTextValue `json:"values"`    // 单元格值，必填
+		RecordID string         `json:"record_id"` // 记录ID，必填
+		Values   map[string]any `json:"values"`    // 单元格值，必填
 	} `json:"records"` // 记录列表，必填
 }
 
@@ -710,7 +666,14 @@ func (c *Client) UpdateRecords(ctx context.Context, req *UpdateRecordsRequest) (
 	}
 
 	// 设置默认值
-	req.KeyType = "CELL_VALUE_KEY_TYPE_FIELD_TITLE"
+	if req.KeyType == "" {
+		req.KeyType = "CELL_VALUE_KEY_TYPE_FIELD_TITLE"
+	}
+
+	// 自动检测并处理图片字段
+	for i := range req.Records {
+		c.UploadAndReplaceImageURL(ctx, req.DocID, req.Records[i].Values)
+	}
 
 	// 构建请求URL
 	urlStr := fmt.Sprintf("%s/cgi-bin/wedoc/smartsheet/update_records?access_token=%s", c.config.QiWeiDomain, accessToken)
@@ -718,13 +681,14 @@ func (c *Client) UpdateRecords(ctx context.Context, req *UpdateRecordsRequest) (
 	// 发送请求
 	respBody, err := c.doRequest(ctx, http.MethodPost, urlStr, req)
 	if err != nil {
+		c.logger.Error("UpdateRecords CallApi err", "err", err, "reqbody", string(respBody))
 		return nil, err
 	}
 
 	// 解析响应
 	var response UpdateRecordsResponse
 	if err := jsoniter.Unmarshal(respBody, &response); err != nil {
-		c.logger.Error("Unmarshal response error", "err", err, "response", string(respBody))
+		c.logger.Error("UpdateRecords Unmarshal err", "err", err, "reqbody", string(respBody), "response", string(respBody))
 		return nil, err
 	}
 
@@ -736,7 +700,7 @@ func (c *Client) UpdateRecords(ctx context.Context, req *UpdateRecordsRequest) (
 			ctx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
 			return c.UpdateRecords(ctx, req)
 		}
-		return nil, fmt.Errorf("update records failed: %s", response.ErrMsg)
+		return nil, fmt.Errorf("接口返回错误, errCode:%d, errMsg:%s", response.ErrCode, response.ErrMsg)
 	}
 
 	return &response, nil
@@ -1074,4 +1038,92 @@ func (c *Client) GetSheet(ctx context.Context, req *GetSheetRequest) (*GetSheetR
 	}
 
 	return &response, nil
+}
+
+// UploadAndReplaceImageURL 上传图片并替换记录中的图片URL
+func (c *Client) UploadAndReplaceImageURL(ctx context.Context, docID string, checkData map[string]any) {
+	// 遍历所有字段，自动检测图片字段
+	for fieldName, value := range checkData {
+		if value == nil {
+			continue
+		}
+
+		// 检查是否为图片数组
+		if imageArr, ok := value.([]CellImageValue); ok && len(imageArr) > 0 {
+			updated := false
+			for idx, img := range imageArr {
+				if img.ID == "" {
+					imageArr[idx].ID = GetFileNameFromUrl(img.ImageUrl)
+				}
+				if img.Title == "" {
+					imageArr[idx].Title = GetFileNameFromUrl(img.ImageUrl)
+				}
+				// 检查是否需要上传：URL不为空且不是企微图片
+				if img.ImageUrl != "" && !strings.Contains(img.ImageUrl, "qpic.cn") {
+					qpicInfo, err := c.UploadWebDocImageFromURL(ctx, docID, img.ImageUrl)
+					if err != nil {
+						c.logger.Warn("UploadAndReplaceImageURL UploadWebDocImageFromURL: err", err, "imageURL", img.ImageUrl)
+						continue
+					}
+					// 更新图片信息
+					imageArr[idx].ImageUrl = qpicInfo.URL
+					imageArr[idx].Height = int32(qpicInfo.Height)
+					imageArr[idx].Width = int32(qpicInfo.Width)
+					updated = true
+				}
+			}
+			if updated {
+				// 更新原字段，而不是硬编码的"封面"
+				checkData[fieldName] = imageArr
+			}
+		} else if imgUrl, ok := value.(string); ok {
+			// 检查是否为字符串图片URL
+			// 检查是否需要上传：URL不为空且不是企微图片且是图片格式
+			if imgUrl != "" && !strings.Contains(imgUrl, "qpic.cn") && isImageURL(imgUrl) {
+				qpicInfo, err := c.UploadWebDocImageFromURL(ctx, docID, imgUrl)
+				if err != nil {
+					c.logger.Warn("UploadAndReplaceImageURL UploadWebDocImageFromURL: err", err, "imageURL", imgUrl)
+					continue
+				}
+				// 更新为企微图片格式
+				checkData[fieldName] = []CellImageValue{{
+					ImageUrl: qpicInfo.URL,
+					Height:   int32(qpicInfo.Height),
+					Width:    int32(qpicInfo.Width),
+				}}
+			}
+		} else if imgUrls, ok := value.([]string); ok {
+			// 检查是否为字符串数组图片URL
+			updated := false
+			for idx, imgUrl := range imgUrls {
+				// 检查是否需要上传：URL不为空且不是企微图片且是图片格式
+				if imgUrl != "" && !strings.Contains(imgUrl, "qpic.cn") && isImageURL(imgUrl) {
+					qpicInfo, err := c.UploadWebDocImageFromURL(ctx, docID, imgUrl)
+					if err != nil {
+						c.logger.Warn("UploadAndReplaceImageURL UploadWebDocImageFromURL: err", err, "imageURL", imgUrl)
+						continue
+					}
+					// 更新URL
+					imgUrls[idx] = qpicInfo.URL
+					updated = true
+				}
+			}
+			if updated {
+				checkData[fieldName] = imgUrls
+			}
+		}
+	}
+}
+
+// isImageURL 判断字符串是否为图片URL
+func isImageURL(url string) bool {
+	// 检查文件扩展名
+	url = strings.ToLower(url)
+	exts := []string{".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg"}
+	for _, ext := range exts {
+		if strings.HasSuffix(url, ext) {
+			return true
+		}
+	}
+	return false
 }

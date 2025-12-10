@@ -2,7 +2,6 @@ package wecom
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/stonehill-2345/go-aitable/core"
@@ -60,13 +59,10 @@ func (a *TableAdapter) GetRecords(ctx context.Context, req *core.GetRecordsReque
 		createTime, _ := time.Parse(time.RFC3339, record.CreateTime)
 		updateTime, _ := time.Parse(time.RFC3339, record.UpdateTime)
 
-		// 转换值
+		// 直接使用动态值
 		values := make(map[string]interface{})
-		for fieldName, cellValues := range record.Values {
-			if len(cellValues) > 0 {
-				// 简单处理，只取第一个值
-				values[fieldName] = cellValues[0].Text
-			}
+		for fieldName, value := range record.Values {
+			values[fieldName] = value
 		}
 
 		resp.Records[i] = core.Record{
@@ -89,22 +85,15 @@ func (a *TableAdapter) AddRecords(ctx context.Context, req *core.AddRecordsReque
 		DocID:   req.DocID,
 		SheetID: req.SheetID,
 		Records: make([]struct {
-			Values map[string][]CellTextValue `json:"values"`
+			Values map[string]any `json:"values"`
 		}, len(req.Records)),
 	}
 
-	// 转换记录
+	// 直接使用动态值
 	for i, record := range req.Records {
-		values := make(map[string][]CellTextValue)
+		values := make(map[string]any)
 		for fieldName, value := range record.Values {
-			// 简单处理，转换为文本值
-			textValue := fmt.Sprintf("%v", value)
-			values[fieldName] = []CellTextValue{
-				{
-					Type: "text",
-					Text: textValue,
-				},
-			}
+			values[fieldName] = value
 		}
 		wecomReq.Records[i].Values = values
 	}
@@ -138,27 +127,20 @@ func (a *TableAdapter) UpdateRecords(ctx context.Context, req *core.UpdateRecord
 		DocID:   req.DocID,
 		SheetID: req.SheetID,
 		Records: make([]struct {
-			RecordID string                     `json:"record_id"`
-			Values   map[string][]CellTextValue `json:"values"`
+			RecordID string         `json:"record_id"`
+			Values   map[string]any `json:"values"`
 		}, len(req.Records)),
 	}
 
-	// 转换记录
+	// 直接使用动态值
 	for i, record := range req.Records {
-		values := make(map[string][]CellTextValue)
+		values := make(map[string]any)
 		for fieldName, value := range record.Values {
-			// 简单处理，转换为文本值
-			textValue := fmt.Sprintf("%v", value)
-			values[fieldName] = []CellTextValue{
-				{
-					Type: "text",
-					Text: textValue,
-				},
-			}
+			values[fieldName] = value
 		}
 		wecomReq.Records[i] = struct {
-			RecordID string                     `json:"record_id"`
-			Values   map[string][]CellTextValue `json:"values"`
+			RecordID string         `json:"record_id"`
+			Values   map[string]any `json:"values"`
 		}{
 			RecordID: record.RecordID,
 			Values:   values,

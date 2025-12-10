@@ -6,6 +6,7 @@ import (
 	"log"
 
 	"github.com/stonehill-2345/go-aitable"
+	"github.com/stonehill-2345/go-aitable/api"
 	"github.com/stonehill-2345/go-aitable/option"
 )
 
@@ -47,11 +48,15 @@ func RecordOperationsExample() {
 
 	// 3. 查询记录示例
 	fmt.Println("\n=== 查询记录示例 ===")
-	tasks, total, err := taskService.GetRecords(ctx, "your-doc-id_your-sheet-id")
+	getReq := &api.GetRecordsRequest{
+		DocID:   "your-doc-id",
+		SheetID: "your-sheet-id",
+	}
+	getResp, err := taskService.GetRecords(ctx, getReq)
 	if err != nil {
 		log.Fatalf("查询记录失败: %v", err)
 	}
-	fmt.Printf("查询到 %d 条记录, 总计 %d 条\n", len(tasks), total)
+	fmt.Printf("查询到 %d 条记录, 总计 %d 条\n", len(getResp.Records), getResp.Total)
 
 	// 4. 创建记录示例
 	fmt.Println("\n=== 创建记录示例 ===")
@@ -60,18 +65,28 @@ func RecordOperationsExample() {
 		Status:   "进行中",
 		Priority: "高",
 	}
-	recordIDs, err := taskService.CreateRecords(ctx, "your-doc-id_your-sheet-id", []*Task{newTask})
+	createReq := &api.CreateRecordsRequest[*Task]{
+		DocID:   "your-doc-id",
+		SheetID: "your-sheet-id",
+		Records: []*Task{newTask},
+	}
+	createResp, err := taskService.CreateRecords(ctx, createReq)
 	if err != nil {
 		log.Fatalf("创建记录失败: %v", err)
 	}
-	fmt.Printf("新增了 %d 条记录, RecordIDs: %v\n", len(recordIDs), recordIDs)
+	fmt.Printf("新增了 %d 条记录, RecordIDs: %v\n", len(createResp.RecordIDs), createResp.RecordIDs)
 
 	// 5. 更新记录示例
 	fmt.Println("\n=== 更新记录示例 ===")
-	if len(recordIDs) > 0 {
-		newTask.SetRecordID(recordIDs[0])
+	if len(createResp.RecordIDs) > 0 {
+		newTask.SetRecordID(createResp.RecordIDs[0])
 		newTask.Status = "已完成"
-		err = taskService.UpdateRecords(ctx, "your-doc-id_your-sheet-id", []*Task{newTask})
+		updateReq := &api.UpdateRecordsRequest[*Task]{
+			DocID:   "your-doc-id",
+			SheetID: "your-sheet-id",
+			Records: []*Task{newTask},
+		}
+		err = taskService.UpdateRecords(ctx, updateReq)
 		if err != nil {
 			log.Fatalf("更新记录失败: %v", err)
 		}
@@ -79,7 +94,12 @@ func RecordOperationsExample() {
 
 		// 6. 删除记录示例
 		fmt.Println("\n=== 删除记录示例 ===")
-		err = taskService.DeleteRecords(ctx, "your-doc-id_your-sheet-id", []*Task{newTask})
+		deleteReq := &api.DeleteRecordsRequest[*Task]{
+			DocID:   "your-doc-id",
+			SheetID: "your-sheet-id",
+			Records: []*Task{newTask},
+		}
+		err = taskService.DeleteRecords(ctx, deleteReq)
 		if err != nil {
 			log.Fatalf("删除记录失败: %v", err)
 		}

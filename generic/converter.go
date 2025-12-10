@@ -31,10 +31,27 @@ func NewGenericConverter[S, P, T model.BusinessModel](fieldMap map[string]string
 
 // BusinessToStandard 业务模型 → 标准模型
 func (c *GenericConverter[S, P, T]) BusinessToStandard(business T) (S, error) {
-	standard := new(S)
-	stdVal := reflect.ValueOf(standard).Elem()
-	bizVal := reflect.ValueOf(business).Elem()
-	bizType := reflect.TypeOf(business).Elem()
+	var standard S
+	stdType := reflect.TypeOf(standard)
+	var stdVal reflect.Value
+
+	// 根据S的类型创建合适的实例
+	if stdType.Kind() == reflect.Ptr {
+		// 如果S是指针类型，创建指向新实例的指针
+		stdElem := reflect.New(stdType.Elem())
+		stdVal = stdElem.Elem()
+		reflect.ValueOf(&standard).Elem().Set(stdElem)
+	} else {
+		// 如果S是值类型，直接使用变量
+		stdVal = reflect.ValueOf(&standard).Elem()
+	}
+
+	// 检查business是否是指针类型
+	bizVal := reflect.ValueOf(business)
+	if bizVal.Kind() == reflect.Ptr {
+		bizVal = bizVal.Elem()
+	}
+	bizType := bizVal.Type()
 
 	// 初始化Values映射
 	values := make(map[string]interface{})
@@ -65,7 +82,7 @@ func (c *GenericConverter[S, P, T]) BusinessToStandard(business T) (S, error) {
 	stdVal.FieldByName("RecordID").SetString(business.GetRecordID())
 	stdVal.FieldByName("Values").Set(reflect.ValueOf(values))
 
-	return *standard, nil
+	return standard, nil
 }
 
 // StandardToPlatform 标准模型 → 平台模型
@@ -90,17 +107,34 @@ func (c *GenericConverter[S, P, T]) PlatformToStandard(platform P) (S, error) {
 
 // StandardToBusiness 标准模型 → 业务模型
 func (c *GenericConverter[S, P, T]) StandardToBusiness(standard S) (T, error) {
-	business := new(T)
-	bizVal := reflect.ValueOf(business).Elem()
-	stdVal := reflect.ValueOf(standard).Elem()
-	bizType := reflect.TypeOf(business).Elem()
+	var business T
+	bizType := reflect.TypeOf(business)
+	var bizVal reflect.Value
+
+	// 根据T的类型创建合适的实例
+	if bizType.Kind() == reflect.Ptr {
+		// 如果T是指针类型，创建指向新实例的指针
+		bizElem := reflect.New(bizType.Elem())
+		bizVal = bizElem.Elem()
+		reflect.ValueOf(&business).Elem().Set(bizElem)
+	} else {
+		// 如果T是值类型，直接使用变量
+		bizVal = reflect.ValueOf(&business).Elem()
+	}
+
+	// 检查standard是否是指针类型
+	stdVal := reflect.ValueOf(standard)
+	if stdVal.Kind() == reflect.Ptr {
+		stdVal = stdVal.Elem()
+	}
 
 	// 获取标准模型的Values映射
 	values := stdVal.FieldByName("Values").Interface().(map[string]interface{})
 
 	// 遍历业务模型字段
-	for i := 0; i < bizType.NumField(); i++ {
-		field := bizType.Field(i)
+	fieldType := bizVal.Type()
+	for i := 0; i < fieldType.NumField(); i++ {
+		field := fieldType.Field(i)
 		fieldName := field.Name
 		fieldValue := bizVal.Field(i)
 
@@ -119,21 +153,28 @@ func (c *GenericConverter[S, P, T]) StandardToBusiness(standard S) (T, error) {
 		// 从Values映射中获取对应的值并设置到业务模型
 		if val, ok := values[nameTag]; ok && fieldValue.CanSet() {
 			valType := reflect.TypeOf(val)
-			fieldType := field.Type
+			targetType := field.Type
 
 			// 类型转换
-			if valType.ConvertibleTo(fieldType) {
-				fieldValue.Set(reflect.ValueOf(val).Convert(fieldType))
+			if valType.ConvertibleTo(targetType) {
+				fieldValue.Set(reflect.ValueOf(val).Convert(targetType))
 			}
 		}
 	}
 
 	// 设置RecordID
-	// 使用反射调用SetRecordID方法
 	recordID := standard.GetRecordID()
-	reflect.ValueOf(business).MethodByName("SetRecordID").Call([]reflect.Value{reflect.ValueOf(recordID)})
 
-	return *business, nil
+	// 根据business的类型选择合适的方式设置RecordID
+	if bizType.Kind() == reflect.Ptr {
+		// 如果business是指针类型，直接调用SetRecordID方法
+		reflect.ValueOf(business).MethodByName("SetRecordID").Call([]reflect.Value{reflect.ValueOf(recordID)})
+	} else {
+		// 如果business是值类型，需要通过指针调用SetRecordID方法
+		reflect.ValueOf(&business).MethodByName("SetRecordID").Call([]reflect.Value{reflect.ValueOf(recordID)})
+	}
+
+	return business, nil
 }
 
 // BatchConvert 泛型批量转换（复用单条转换逻辑）

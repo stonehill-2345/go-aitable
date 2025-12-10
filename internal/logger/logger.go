@@ -5,6 +5,8 @@ import (
 	"log"
 	"os"
 	"time"
+
+	jsoniter "github.com/json-iterator/go"
 )
 
 // DefaultLogger 默认日志实现
@@ -45,9 +47,14 @@ func (l *DefaultLogger) Error(msg string, args ...any) {
 
 // log 记录日志
 func (l *DefaultLogger) log(level string, msg string, args ...any) {
-	// 格式化消息
+	// 格式化消息,args 转json
 	if len(args) > 0 {
-		msg = fmt.Sprintf(msg, args...)
+		argsJson, err := jsoniter.MarshalToString(args)
+		if err != nil {
+			l.logger.Printf("%s %s %s", time.Now().Format("2006-01-02 15:04:05"), level, fmt.Sprintf(msg, args...))
+			return
+		}
+		msg = fmt.Sprintf(msg, argsJson)
 	}
 
 	// 输出日志

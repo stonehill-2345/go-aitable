@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/stonehill-2345/go-aitable"
+	"github.com/stonehill-2345/go-aitable/api"
 	"github.com/stonehill-2345/go-aitable/option"
 )
 
@@ -53,15 +54,16 @@ func GenericUsageExample() {
 		return
 	}
 	// 3. 泛型查询（无需修改SDK，直接适配MemberCommission）
-	commissions, total, err := commissionService.GetRecords(
-		ctx,
-		"docid_sheetid",
-	)
+	getReq := &api.GetRecordsRequest{
+		DocID:   "docid",
+		SheetID: "sheetid",
+	}
+	getResp, err := commissionService.GetRecords(ctx, getReq)
 	if err != nil {
 		fmt.Printf("Failed to get commissions: %v\n", err)
 		return
 	}
-	fmt.Printf("Got %d commissions out of %d total\n", len(commissions), total)
+	fmt.Printf("Got %d commissions out of %d total\n", len(getResp.Records), getResp.Total)
 
 	// 4. 切换业务结构体：获取ProductStock的泛型服务（完全复用SDK逻辑）
 	stockService, err := aitable.GetRecordService[*ProductStock](client)
@@ -69,15 +71,16 @@ func GenericUsageExample() {
 		fmt.Printf("Failed to get stock service: %v\n", err)
 		return
 	}
-	stocks, _, err := stockService.GetRecords(
-		ctx,
-		"docid_stocksheetid",
-	)
+	getStockReq := &api.GetRecordsRequest{
+		DocID:   "docid",
+		SheetID: "stocksheetid",
+	}
+	getStockResp, err := stockService.GetRecords(ctx, getStockReq)
 	if err != nil {
 		fmt.Printf("Failed to get stocks: %v\n", err)
 		return
 	}
-	fmt.Printf("Got %d stocks\n", len(stocks))
+	fmt.Printf("Got %d stocks\n", len(getStockResp.Records))
 
 	// 5. 创建新记录示例
 	newStock := &ProductStock{
@@ -85,12 +88,17 @@ func GenericUsageExample() {
 		StockCount: 100,
 		Price:      99.99,
 	}
-	recordIDs, err := stockService.CreateRecords(ctx, "docid_stocksheetid", []*ProductStock{newStock})
+	createReq := &api.CreateRecordsRequest[*ProductStock]{
+		DocID:   "docid",
+		SheetID: "stocksheetid",
+		Records: []*ProductStock{newStock},
+	}
+	createResp, err := stockService.CreateRecords(ctx, createReq)
 	if err != nil {
 		fmt.Printf("Failed to create stock: %v\n", err)
 		return
 	}
-	fmt.Printf("Created stock with record IDs: %v\n", recordIDs)
+	fmt.Printf("Created stock with record IDs: %v\n", createResp.RecordIDs)
 
 	// 6. 切换平台（后续飞书/钉钉适配后，仅需修改WithPlatform和配置）
 	// feishuClient, _ := aitable.NewClient[feishu.FeishuConfig](ctx, option.WithPlatform(aitable.PlatformFeiShu))
