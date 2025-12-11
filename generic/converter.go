@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // CellTextValue 文本类型
@@ -428,31 +428,31 @@ func parseRecordValues(v reflect.Value, values map[string]any) {
 }
 
 // BusinessModel 定义业务模型接口
-type BusinessModel interface {
-	GetRecordID() string
-	SetRecordID(string)
-	IsBusinessModel()
-}
+// type BusinessModel interface {
+// 	GetRecordID() string
+// 	SetRecordID(string)
+// 	IsBusinessModel()
+// }
 
 // StandardModel 定义标准模型接口
-type StandardModel[S BusinessModel] interface {
+type StandardModel[S model.BusinessModel] interface {
 	GetRecordID() string
 	GetValues() map[string]interface{}
 }
 
 // ModelConverter 定义模型转换器接口
-type ModelConverter[S StandardModel[B], B BusinessModel, T BusinessModel] interface {
+type ModelConverter[S StandardModel[B], B model.BusinessModel, T model.BusinessModel] interface {
 	StandardToBusiness(standard S) (T, error)
 	BusinessToStandard(business B) (S, error)
 }
 
 // GenericConverter 实现ModelConverter接口
-type GenericConverter[S StandardModel[B], B BusinessModel, T BusinessModel] struct {
+type GenericConverter[S StandardModel[B], B model.BusinessModel, T model.BusinessModel] struct {
 	FieldMap map[string]string
 }
 
 // NewGenericConverter 创建转换器实例
-func NewGenericConverter[S StandardModel[B], B BusinessModel, T BusinessModel](fieldMap map[string]string) *GenericConverter[S, B, T] {
+func NewGenericConverter[S StandardModel[B], B model.BusinessModel, T model.BusinessModel](fieldMap map[string]string) *GenericConverter[S, B, T] {
 	return &GenericConverter[S, B, T]{
 		FieldMap: fieldMap,
 	}
@@ -490,8 +490,15 @@ func (c *GenericConverter[S, B, T]) BusinessToStandard(business T) (S, error) {
 	var standard S
 
 	stdVal := reflect.ValueOf(&standard).Elem()
+
+	// 如果S是指针类型，确保创建一个非nil的实例
 	if stdVal.Kind() == reflect.Ptr {
-		stdVal = stdVal.Elem()
+		// 创建指针指向的类型的实例
+		pointedType := stdVal.Type().Elem()
+		newInstance := reflect.New(pointedType)
+		stdVal.Set(newInstance)
+		// 现在stdVal是指向新实例的指针，我们需要获取实例本身
+		stdVal = newInstance.Elem()
 	}
 
 	recordIDField := stdVal.FieldByName("RecordID")
@@ -523,8 +530,8 @@ func (c *GenericConverter[S, B, T]) BusinessToStandard(business T) (S, error) {
 		// 特殊处理图片类型
 		if fieldName == "头像" || fieldType == "image" { // 更宽松的条件，确保能触发图片处理逻辑
 			fmt.Printf("DEBUG: Image field detected: %s\n", fieldName)
-			// 获取core.ImageValue的类型
-			coreImageType := reflect.TypeOf((*core.ImageValue)(nil)).Elem()
+			// 获取model.ImageValue的类型
+			coreImageType := reflect.TypeOf((*model.ImageValue)(nil)).Elem()
 			if fieldValue.Type().Elem() == coreImageType {
 				var imageValues []map[string]interface{}
 				for j := 0; j < fieldValue.Len(); j++ {

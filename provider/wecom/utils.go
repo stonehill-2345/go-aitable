@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // ParseTableRecord 适用于V2版本，解析动态结构对比（map[string][]any）
@@ -98,12 +98,12 @@ func ParseTableRecord[T any](values map[string]any) T {
 							fieldValue.Set(reflect.ValueOf(cell.GetImage()[0]))
 						} else if fieldValue.Kind() == reflect.String {
 							fieldValue.SetString(cell.GetImage()[0].ImageUrl)
-						} else if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.Struct && fieldValue.Type().Elem().Name() == "ImageValue" && fieldValue.Type().Elem().PkgPath() == "github.com/stonehill-2345/go-aitable/core" {
-							// 处理[]core.ImageValue类型
+						} else if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.Struct && fieldValue.Type().Elem().Name() == "ImageValue" && fieldValue.Type().Elem().PkgPath() == "github.com/stonehill-2345/go-aitable/model" {
+							// 处理[]model.ImageValue类型
 							imageValues := cell.GetImage()
-							coreImageValues := make([]core.ImageValue, 0, len(imageValues))
+							coreImageValues := make([]model.ImageValue, 0, len(imageValues))
 							for _, img := range imageValues {
-								coreImageValues = append(coreImageValues, core.ImageValue{
+								coreImageValues = append(coreImageValues, model.ImageValue{
 									ID:     img.ID,
 									URL:    img.ImageUrl,
 									Width:  img.Width,
@@ -111,10 +111,10 @@ func ParseTableRecord[T any](values map[string]any) T {
 								})
 							}
 							fieldValue.Set(reflect.ValueOf(coreImageValues))
-						} else if fieldValue.Kind() == reflect.Struct && fieldValue.Type().Name() == "ImageValue" && fieldValue.Type().PkgPath() == "github.com/stonehill-2345/go-aitable/core" {
-							// 处理单个core.ImageValue类型
+						} else if fieldValue.Kind() == reflect.Struct && fieldValue.Type().Name() == "ImageValue" && fieldValue.Type().PkgPath() == "github.com/stonehill-2345/go-aitable/model" {
+							// 处理单个model.ImageValue类型
 							img := cell.GetImage()[0]
-							coreImageValue := core.ImageValue{
+							coreImageValue := model.ImageValue{
 								ID:     img.ID,
 								URL:    img.ImageUrl,
 								Width:  img.Width,
@@ -231,7 +231,7 @@ func BuildTableRecord[T any](value T) map[string]any {
 				}
 				result[fieldName] = fv.Interface()
 			} else if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
-				// 支持core.ImageValue切片类型
+				// 支持model.ImageValue切片类型
 				if fv.Len() == 0 { // 空切片不做处理
 					continue
 				}
@@ -269,10 +269,10 @@ func BuildTableRecord[T any](value T) map[string]any {
 				}
 				result[fieldName] = []CellImageValue{fv.Interface().(CellImageValue)}
 			} else if fv.Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
-				// 支持单个core.ImageValue类型
+				// 支持单个model.ImageValue类型
 				// 修复：当fv.Kind()是reflect.Struct时，fv.Type()已经是具体的结构体类型，不需要再调用.Elem()
-			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(core.ImageValue{}) {
-				// 支持单个core.ImageValue类型
+			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(model.ImageValue{}) {
+				// 支持单个model.ImageValue类型
 				urlField := fv.FieldByName("URL")
 				if urlField.IsValid() && urlField.Kind() == reflect.String && urlField.String() != "" {
 					cellImage := CellImageValue{
@@ -508,7 +508,7 @@ func CompareTableRecord[T any](newData, tableData T) map[string]any {
 			} else if nfv.Kind() == reflect.Struct && nfv.Type() == reflect.TypeOf(CellImageValue{}) {
 				ns := nfv.Interface().(CellImageValue)
 				if os, ok := ofV.Interface().(CellImageValue); ok {
-					// if ns.ID != os.ID || ns.Title != os.Title || ns.ImageUrl != os.ImageUrl {
+					// if ns[i].ID != os[i].ID || ns[i].Title != os[i].Title || ns[i].ImageUrl != os[i].ImageUrl {
 					if ns.ID != os.ID { // 图片ID不同，说明有变化
 						updateData[fieldName] = []CellImageValue{ns}
 					}

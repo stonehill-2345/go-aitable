@@ -19,8 +19,8 @@
 - **泛型驱动设计**：所有核心接口和工具均基于 Go 泛型（1.22+）构建
 - **多提供商支持**：
   - 企微智能表（已实现）
-  - 飞书多维表格（架构支持，待实现）
-  - 钉钉AI表格（架构支持，待实现）
+  - 飞书多维表格（已实现）
+  - 钉钉AI表格（已实现）
 - **统一 CRUD 操作**：`RecordService[T]` 接口支持任意业务模型的通用 CRUD
 - **自动模型映射**：基于标签的字段映射，自动转换业务模型
 - **泛型工具函数**：分页、排序、过滤、批量转换等通用工具
@@ -112,62 +112,134 @@ func (t *Task) SetRecordID(id string) { t.RecordID = id }
 func (t *Task) IsBusinessModel()      {}
 ```
 
-### 2. 创建泛型客户端
+### 2. 创建客户端并使用RecordService
 
 ```go
 import (
     "context"
+    "fmt"
     "github.com/stonehill-2345/go-aitable"
     "github.com/stonehill-2345/go-aitable/option"
+    "github.com/stonehill-2345/go-aitable/api"
 )
 
 func main() {
     ctx := context.Background()
 
-    // 创建泛型企微客户端
-    client, err := aitable.NewClient[option.WeComConfig](ctx,
+    // 创建企微客户端
+    client, err := aitable.NewClient(
+        ctx,
         option.WithPlatform(option.PlatformWeCom),
-        option.WithWeComAuth("your-corp-id", "your-app-key", "your-app-secret"),
+        option.WithWeComAuth("your-corp-id", "your-app-secret"),
     )
     if err != nil {
         panic(err)
     }
-    // 使用客户端...
+
+    // 获取标准记录服务
+    recordService, err := client.GetRecordService()
+    if err != nil {
+        panic(err)
+    }
+
+    // 查询记录
+    req := &api.GetRecordsRequest{
+        DocID:   "your-doc-id",
+        SheetID: "your-sheet-id",
+        Options: &api.RecordOptions{
+            PageSize: 10,
+            PageNum:  1,
+        },
+    }
+    resp, err := recordService.GetRecords(ctx, req)
+    if err != nil {
+        panic(err)
+    }
+
+    fmt.Printf("查询到 %d 条记录，总数：%d\n", len(resp.Records), resp.Total)
 }
 ```
 
-### 3. 获取泛型记录服务
+### 3. 使用泛型RecordService和自定义业务模型
 
 ```go
-// 获取泛型记录服务
-taskService, err := aitable.GetRecordService[*Task](client)
-if err != nil {
-    panic(err)
+import (
+    "context"
+    "fmt"
+    "github.com/stonehill-2345/go-aitable"
+    "github.com/stonehill-2345/go-aitable/option"
+    "github.com/stonehill-2345/go-aitable/api"
+)
+
+// Task 任务结构体
+// ...（与前面定义相同）
+
+func main() {
+    ctx := context.Background()
+
+    // 创建企微客户端
+    client, err := aitable.NewClient(
+        ctx,
+        option.WithPlatform(option.PlatformWeCom),
+        option.WithWeComAuth("your-corp-id", "your-app-secret"),
+    )
+    if err != nil {
+        panic(err)
+    }
+
+    // 从现有客户端获取泛型记录服务（核心功能）
+    taskService, err := aitable.GetRecordServiceFromClient[*Task](client)
+    if err != nil {
+        panic(err)
+    }
+
+    // 创建记录
+    newTask := &Task{
+        TaskName: "新任务",
+        Status:   "进行中",
+        Priority: "高",
+    }
+
+    createReq := &api.CreateRecordsRequest[*Task]{
+        DocID:   "your-doc-id",
+        SheetID: "your-sheet-id",
+        Records: []*Task{newTask},
+    }
+    createResp, err := taskService.CreateRecords(ctx, createReq)
+    if err != nil {
+        panic(err)
+    }
+
+    fmt.Printf("创建记录成功，记录ID：%v\n", createResp.RecordIDs)
+
+    // 更新记录
+    newTask.RecordID = createResp.RecordIDs[0]
+    newTask.TaskName = "已更新任务"
+    newTask.Status = "已完成"
+
+    updateReq := &api.UpdateRecordsRequest[*Task]{
+        DocID:   "your-doc-id",
+        SheetID: "your-sheet-id",
+        Records: []*Task{newTask},
+    }
+    err = taskService.UpdateRecords(ctx, updateReq)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("更新记录成功")
+
+    // 删除记录
+    deleteReq := &api.DeleteRecordsRequest[*Task]{
+        DocID:   "your-doc-id",
+        SheetID: "your-sheet-id",
+        Records: []*Task{newTask},
+    }
+    err = taskService.DeleteRecords(ctx, deleteReq)
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println("删除记录成功")
 }
-```
-
-### 4. 泛型CRUD操作
-
-```go
-// 查询记录
-tasks, total, err := taskService.GetRecords(ctx, "your-doc-id_your-sheet-id")
-
-// 创建记录
-newTask := &Task{
-    TaskName: "新任务",
-    Status:   "进行中",
-    Priority: "高",
-}
-recordIDs, err := taskService.CreateRecords(ctx, "your-doc-id_your-sheet-id", []*Task{newTask})
-
-// 更新记录
-newTask.SetRecordID(recordIDs[0])
-newTask.Status = "已完成"
-err = taskService.UpdateRecords(ctx, "your-doc-id_your-sheet-id", []*Task{newTask})
-
-// 删除记录
-err = taskService.DeleteRecords(ctx, "your-doc-id_your-sheet-id", []*Task{newTask})
-```
 
 ## 泛型约束指南
 
@@ -302,11 +374,13 @@ MIT License
 ## 路线图
 
 - [x] 企微智能表泛型支持
-- [ ] 飞书多维表格实现
-- [ ] 钉钉AI表格实现
-- [ ] 更高级的表格操作
-- [ ] 更多泛型工具函数
-- [ ] 详细的文档和示例
+- [x] 飞书多维表格实现
+- [x] 钉钉AI表格实现
+- [ ] 高级表格操作（公式、查找字段等）
+- [ ] 批量操作优化
+- [ ] 更全面的文档和示例
+- [ ] 性能优化和基准测试
+- [ ] 支持更多AI表格特性
 
 ## 最低Go版本
 

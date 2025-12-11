@@ -100,9 +100,9 @@ type RecordOption func(*RecordOptions)
 type RecordOptions struct {
 	PageSize int
 	PageNum  int
-	SortBy   string
-	SortDesc bool
-	Filter   string
-	ViewID   string
-	Fields   []string
+	// SortBy   string
+	// SortDesc bool
+	Filter string
+	ViewID string
+	Fields []string
 }

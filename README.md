@@ -19,8 +19,8 @@ A unified Go SDK for AI table products, powered by Go Generics (1.22+), supporti
 - **Generic-Driven Design**: All core interfaces and utilities built with Go generics (1.22+)
 - **Multi-Provider Support**: 
   - WeCom Smart Table (implemented)
-  - Feishu Multi-Dimensional Table (planned)
-  - DingTalk AI Table (planned)
+  - Feishu Multi-Dimensional Table (implemented)
+  - DingTalk AI Table (implemented)
 - **Unified CRUD Operations**: Generic RecordService for all platforms
 - **Automatic Model Mapping**: Tag-based field mapping with generic converters
 - **Generic Utilities**: Pagination, sorting, filtering, and batch operations
@@ -100,7 +100,7 @@ type Task struct {
 // Implement BusinessModel constraint (required for all business models)
 func (t *Task) GetRecordID() string { return t.RecordID }
 func (t *Task) SetRecordID(id string) { t.RecordID = id }
-func (t *Task) isBusinessModel() {} // Empty method for constraint only
+func (t *Task) IsBusinessModel() {} // Empty method for constraint only
 ```
 
 ### 2. Create Generic Client and Service
@@ -111,68 +111,129 @@ import (
     "fmt"
     "github.com/stonehill-2345/go-aitable"
     "github.com/stonehill-2345/go-aitable/option"
+    "github.com/stonehill-2345/go-aitable/api"
 )
 
 func main() {
     ctx := context.Background()
 
-    // Create generic WeCom client
-    client, err := aitable.NewClient[option.WeComConfig](
+    // Create WeCom client
+    client, err := aitable.NewClient(
         ctx,
-        option.WithPlatform(aitable.PlatformWeCom),
-        option.WithWeComAuth("corp_id", "app_key", "app_secret"),
+        option.WithPlatform(option.PlatformWeCom),
+        option.WithWeComAuth("corp_id", "app_secret"),
     )
     if err != nil {
         panic(err)
     }
 
-    // Get generic RecordService for Task model
-    taskService, err := aitable.GetRecordService[*Task](client)
+    // Get RecordService for StandardRecord model
+    recordService, err := client.GetRecordService()
     if err != nil {
         panic(err)
     }
 
-    // Use the generic service to get records
-    tasks, total, err := taskService.GetRecords(
-        ctx,
-        "docid_sheetid", // tableID format: docid_sheetid
-    )
+    // Use the service to get records
+    req := &api.GetRecordsRequest{
+        DocID:   "doc_id",
+        SheetID: "sheet_id",
+        Options: &api.RecordOptions{
+            PageSize: 10,
+            PageNum:  1,
+        },
+    }
+    resp, err := recordService.GetRecords(ctx, req)
     if err != nil {
         panic(err)
     }
 
-    fmt.Printf("Found %d tasks, total: %d\n", len(tasks), total)
+    fmt.Printf("Found %d records, total: %d\n", len(resp.Records), resp.Total)
 }
 ```
 
-### 3. Generic CRUD Operations
+### 3. Generic CRUD Operations with Custom Business Model
 
 ```go
-// Create a new task
-newTask := &Task{
-    TaskName: "New Task",
-    Status:   "InProgress",
-    Priority: "High",
-}
+import (
+    "context"
+    "fmt"
+    "github.com/stonehill-2345/go-aitable"
+    "github.com/stonehill-2345/go-aitable/option"
+    "github.com/stonehill-2345/go-aitable/api"
+    "github.com/stonehill-2345/go-aitable/model"
+)
 
-// Add record using generic CreateRecords
-recordIDs, err := taskService.CreateRecords(ctx, "docid_sheetid", []*Task{newTask})
-if err != nil {
-    panic(err)
-}
+// Define your custom business model
+// ... (Task struct definition as above)
 
-// Update record
-newTask.TaskName = "Updated Task"
-newTask.SetRecordID(recordIDs[0])
-err = taskService.UpdateRecords(ctx, "docid_sheetid", []*Task{newTask})
-if err != nil {
-    panic(err)
-}
+func main() {
+    ctx := context.Background()
 
-// Delete record
-err = taskService.DeleteRecords(ctx, "docid_sheetid", []*Task{newTask})
-if err != nil {
-    panic(err)
+    // Create WeCom client
+    client, err := aitable.NewClient(
+        ctx,
+        option.WithPlatform(option.PlatformWeCom),
+        option.WithWeComAuth("corp_id", "app_secret"),
+    )
+    if err != nil {
+        panic(err)
+    }
+
+    // Get generic RecordService for Task model from existing client (Core Feature)
+    taskService, err := aitable.GetRecordServiceFromClient[*Task](client)
+    if err != nil {
+        panic(err)
+    }
+
+    // Create a new task
+    newTask := &Task{
+        TaskName: "New Task",
+        Status:   "InProgress",
+        Priority: "High",
+    }
+
+    // Create record request
+    createReq := &api.CreateRecordsRequest[*Task]{
+        DocID:   "doc_id",
+        SheetID: "sheet_id",
+        Records: []*Task{newTask},
+    }
+
+    // Add record
+    createResp, err := taskService.CreateRecords(ctx, createReq)
+    if err != nil {
+        panic(err)
+    }
+
+    fmt.Printf("Created records with IDs: %v\n", createResp.RecordIDs)
+
+    // Update record
+    newTask.RecordID = createResp.RecordIDs[0]
+    newTask.TaskName = "Updated Task"
+    newTask.Status = "Completed"
+
+    updateReq := &api.UpdateRecordsRequest[*Task]{
+        DocID:   "doc_id",
+        SheetID: "sheet_id",
+        Records: []*Task{newTask},
+    }
+
+    err = taskService.UpdateRecords(ctx, updateReq)
+    if err != nil {
+        panic(err)
+    }
+
+    // Delete record
+    deleteReq := &api.DeleteRecordsRequest[*Task]{
+        DocID:   "doc_id",
+        SheetID: "sheet_id",
+        Records: []*Task{newTask},
+    }
+
+    err = taskService.DeleteRecords(ctx, deleteReq)
+    if err != nil {
+        panic(err)
+    }
 }
 ```
 
@@ -186,7 +247,7 @@ All business models must implement the `model.BusinessModel` interface:
 type BusinessModel interface {
     GetRecordID() string      // Get record ID
     SetRecordID(id string)    // Set record ID
-    isBusinessModel()         // Empty method for constraint only
+    IsBusinessModel()         // Empty method for constraint only
 }
 ```
 
@@ -266,7 +327,7 @@ type User struct {
 // Implement BusinessModel constraint
 func (u *User) GetRecordID() string { return u.RecordID }
 func (u *User) SetRecordID(id string) { u.RecordID = id }
-func (u *User) isBusinessModel() {}
+func (u *User) IsBusinessModel() {}
 
 // Use with existing generic service
 userService, _ := aitable.GetRecordService[*User](client)
@@ -479,8 +540,10 @@ If you have any questions or suggestions, please open an issue on GitHub.
 ## Roadmap
 
 - [x] WeCom Smart Table support
-- [ ] Feishu Multi-Dimensional Table support
-- [ ] DingTalk AI Table support
-- [ ] More advanced table operations
+- [x] Feishu Multi-Dimensional Table support
+- [x] DingTalk AI Table support
+- [ ] Advanced table operations (formulas, lookup fields, etc.)
 - [ ] Batch operations optimization
-- [ ] More examples and documentation
+- [ ] More comprehensive examples and documentation
+- [ ] Performance optimization and benchmarking
+- [ ] Support for more AI table features
