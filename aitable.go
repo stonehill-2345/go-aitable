@@ -9,6 +9,8 @@ import (
 	"github.com/stonehill-2345/go-aitable/platforms/wecom"
 
 	// 导入平台适配器包，触发init()函数注册平台
+	_ "github.com/stonehill-2345/go-aitable/platforms/dingtalk/adapter"
+	_ "github.com/stonehill-2345/go-aitable/platforms/feishu/adapter"
 	wecomAdapter "github.com/stonehill-2345/go-aitable/platforms/wecom/adapter"
 )
 
