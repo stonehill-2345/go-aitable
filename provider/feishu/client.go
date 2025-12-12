@@ -9,12 +9,10 @@ import (
 	"time"
 
 	jsoniter "github.com/json-iterator/go"
-	"github.com/stonehill-2345/go-aitable/api"
-	"github.com/stonehill-2345/go-aitable/generic"
-	"github.com/stonehill-2345/go-aitable/internal/cache"
-	"github.com/stonehill-2345/go-aitable/internal/logger"
-	"github.com/stonehill-2345/go-aitable/model"
-	"github.com/stonehill-2345/go-aitable/option"
+	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/option"
+	"github.com/stonehill-2345/go-aitable/pkg/cache"
+	"github.com/stonehill-2345/go-aitable/pkg/logger"
 )
 
 // Client 飞书多维表格客户端
@@ -83,21 +81,19 @@ func NewClient(config option.FeiShuConfig) (*Client, error) {
 }
 
 // RecordServiceImpl 泛型记录服务实现
-type RecordServiceImpl[T model.BusinessModel] struct {
-	client    *Client
-	converter *generic.GenericConverter[*model.StandardRecord, Record, T]
-	fieldMap  map[string]string
+type RecordServiceImpl[T core.BusinessModel] struct {
+	client   *Client
+	fieldMap map[string]string
 }
 
 // NewRecordService 创建泛型记录服务实例
-func NewRecordService[T model.BusinessModel](client *Client) api.RecordService[T] {
+func NewRecordService[T core.BusinessModel](client *Client) core.RecordService[T] {
 	// 默认字段映射
 	fieldMap := make(map[string]string)
 
 	return &RecordServiceImpl[T]{
-		client:    client,
-		converter: generic.NewGenericConverter[*model.StandardRecord, Record, T](fieldMap),
-		fieldMap:  fieldMap,
+		client:   client,
+		fieldMap: fieldMap,
 	}
 }
 
@@ -107,7 +103,7 @@ type TableServiceImpl struct {
 }
 
 // NewTableService 创建表格服务实例
-func NewTableService(client *Client) api.TableService {
+func NewTableService(client *Client) core.TableService {
 	return &TableServiceImpl{
 		client: client,
 	}
@@ -175,37 +171,37 @@ func (c *Client) doRequest(ctx context.Context, method, url string, body interfa
 }
 
 // GetRecords 查询记录
-func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *api.GetRecordsRequest) (*api.GetRecordsResponse[T], error) {
+func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *core.GetRecordsRequest) (*core.GetRecordsResponse[T], error) {
 	// 飞书多维表格API实现
 	return nil, fmt.Errorf("GetRecords not implemented for feishu")
 }
 
 // CreateRecords 创建记录
-func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *api.CreateRecordsRequest[T]) (*api.CreateRecordsResponse, error) {
+func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *core.CreateRecordsRequest[T]) (*core.CreateRecordsResponse, error) {
 	// 飞书多维表格API实现
 	return nil, fmt.Errorf("CreateRecords not implemented for feishu")
 }
 
 // UpdateRecords 更新记录
-func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.UpdateRecordsRequest[T], options ...api.RecordOptions) error {
+func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *core.UpdateRecordsRequest[T], options ...core.RecordOptions) error {
 	// 飞书多维表格API实现
 	return fmt.Errorf("UpdateRecords not implemented for feishu")
 }
 
 // DeleteRecords 删除记录
-func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *api.DeleteRecordsRequest) error {
+func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *core.DeleteRecordsRequest) error {
 	// 飞书多维表格API实现
 	return fmt.Errorf("DeleteRecords not implemented for feishu")
 }
 
 // CreateTable 创建表格
-func (s *TableServiceImpl) CreateTable(ctx context.Context, req *api.CreateTableRequest) (*api.CreateTableResponse, error) {
+func (s *TableServiceImpl) CreateTable(ctx context.Context, req *core.CreateTableRequest) (*core.CreateTableResponse, error) {
 	// 飞书多维表格API实现
 	return nil, fmt.Errorf("CreateTable not implemented for feishu")
 }
 
 // GetSheets 查询子表
-func (s *TableServiceImpl) GetSheets(ctx context.Context, req *api.GetSheetsRequest) (*api.GetSheetsResponse, error) {
+func (s *TableServiceImpl) GetSheets(ctx context.Context, req *core.GetSheetsRequest) (*core.GetSheetsResponse, error) {
 	// 飞书多维表格API实现
 	return nil, fmt.Errorf("GetSheets not implemented for feishu")
 }

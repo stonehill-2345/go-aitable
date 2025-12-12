@@ -119,8 +119,8 @@ import (
     "context"
     "fmt"
     "github.com/stonehill-2345/go-aitable"
-    "github.com/stonehill-2345/go-aitable/option"
-    "github.com/stonehill-2345/go-aitable/api"
+    "github.com/stonehill-2345/go-aitable/core/option"
+    "github.com/stonehill-2345/go-aitable/core"
 )
 
 func main() {
@@ -167,8 +167,8 @@ import (
     "context"
     "fmt"
     "github.com/stonehill-2345/go-aitable"
-    "github.com/stonehill-2345/go-aitable/option"
-    "github.com/stonehill-2345/go-aitable/api"
+    "github.com/stonehill-2345/go-aitable/core/option"
+    "github.com/stonehill-2345/go-aitable/core"
 )
 
 // Task 任务结构体

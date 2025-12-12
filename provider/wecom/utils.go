@@ -2,8 +2,6 @@ package wecom
 
 import (
 	"fmt"
-	"net/url"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"sort"
@@ -11,8 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stonehill-2345/go-aitable/api"
-	"github.com/stonehill-2345/go-aitable/model"
+	"github.com/stonehill-2345/go-aitable/core"
 )
 
 // ParseTableRecord 适用于V2版本，解析动态结构对比（map[string][]any）
@@ -100,12 +97,12 @@ func ParseTableRecord[T any](values map[string]any) T {
 							fieldValue.Set(reflect.ValueOf(cell.GetImage()[0]))
 						} else if fieldValue.Kind() == reflect.String {
 							fieldValue.SetString(cell.GetImage()[0].ImageUrl)
-						} else if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.Struct && fieldValue.Type().Elem().Name() == "ImageValue" && fieldValue.Type().Elem().PkgPath() == "github.com/stonehill-2345/go-aitable/model" {
-							// 处理[]model.ImageValue类型
+						} else if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.Struct && fieldValue.Type().Elem().Name() == "ImageValue" && fieldValue.Type().Elem().PkgPath() == "github.com/stonehill-2345/go-aitable/core" {
+							// 处理[]core.ImageValue类型
 							imageValues := cell.GetImage()
-							coreImageValues := make([]model.ImageValue, 0, len(imageValues))
+							coreImageValues := make([]core.ImageValue, 0, len(imageValues))
 							for _, img := range imageValues {
-								coreImageValues = append(coreImageValues, model.ImageValue{
+								coreImageValues = append(coreImageValues, core.ImageValue{
 									ID:     img.ID,
 									URL:    img.ImageUrl,
 									Width:  img.Width,
@@ -113,10 +110,10 @@ func ParseTableRecord[T any](values map[string]any) T {
 								})
 							}
 							fieldValue.Set(reflect.ValueOf(coreImageValues))
-						} else if fieldValue.Kind() == reflect.Struct && fieldValue.Type().Name() == "ImageValue" && fieldValue.Type().PkgPath() == "github.com/stonehill-2345/go-aitable/model" {
-							// 处理单个model.ImageValue类型
+						} else if fieldValue.Kind() == reflect.Struct && fieldValue.Type().Name() == "ImageValue" && fieldValue.Type().PkgPath() == "github.com/stonehill-2345/go-aitable/core" {
+							// 处理单个core.ImageValue类型
 							img := cell.GetImage()[0]
-							coreImageValue := model.ImageValue{
+							coreImageValue := core.ImageValue{
 								ID:     img.ID,
 								URL:    img.ImageUrl,
 								Width:  img.Width,
@@ -134,7 +131,7 @@ func ParseTableRecord[T any](values map[string]any) T {
 }
 
 // BuildTableRecord 适用于V2版本，构建动态结构对比（map[string][]any）
-func BuildTableRecord[T any](value T, options ...api.RecordOptions) map[string]any {
+func BuildTableRecord[T any](value T, options ...core.RecordOptions) map[string]any {
 	var zeroUpdateFields []string
 	if len(options) > 0 {
 		for _, op := range options {
@@ -242,7 +239,7 @@ func BuildTableRecord[T any](value T, options ...api.RecordOptions) map[string]a
 				}
 				result[fieldName] = fv.Interface()
 			} else if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
-				// 支持model.ImageValue切片类型
+				// 支持core.ImageValue切片类型
 				if fv.Len() == 0 && !isZeroUpdateField { // 空切片不做处理
 					continue
 				}
@@ -280,10 +277,10 @@ func BuildTableRecord[T any](value T, options ...api.RecordOptions) map[string]a
 				}
 				result[fieldName] = []CellImageValue{fv.Interface().(CellImageValue)}
 				// } else if fv.Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
-				// 支持单个model.ImageValue类型
+				// 支持单个core.ImageValue类型
 				// 修复：当fv.Kind()是reflect.Struct时，fv.Type()已经是具体的结构体类型，不需要再调用.Elem()
-			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(model.ImageValue{}) {
-				// 支持单个model.ImageValue类型
+			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(core.ImageValue{}) {
+				// 支持单个core.ImageValue类型
 				urlField := fv.FieldByName("URL")
 				if urlField.IsValid() && urlField.Kind() == reflect.String && urlField.String() != "" {
 					cellImage := CellImageValue{
@@ -564,30 +561,4 @@ func unixAuto(n int64) time.Time {
 	}
 	// 秒级
 	return time.Unix(n, 0).Local()
-}
-
-// GetFileNameFromUrl 从URL中解析文件名
-func GetFileNameFromUrl(urlStr string) string {
-	// 检查URL是否为空
-	if urlStr == "" {
-		return ""
-	}
-
-	// 解析URL
-	u, err := url.Parse(urlStr)
-	if err != nil || u == nil {
-		return ""
-	}
-
-	// 解码URL路径
-	decodedPath, err := url.QueryUnescape(u.Path)
-	if err != nil {
-		// 如果解码失败，使用原始路径
-		decodedPath = u.Path
-	}
-
-	// 获取文件名
-	fileName := filepath.Base(decodedPath)
-
-	return fileName
 }

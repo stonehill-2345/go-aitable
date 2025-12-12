@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stonehill-2345/go-aitable/internal/errors"
-	"github.com/stonehill-2345/go-aitable/option"
+	"github.com/stonehill-2345/go-aitable/core/option"
+	"github.com/stonehill-2345/go-aitable/pkg/errors"
 )
 
 // AuthService 鉴权服务

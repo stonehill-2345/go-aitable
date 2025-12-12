@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/stonehill-2345/go-aitable/api"
-	"github.com/stonehill-2345/go-aitable/model"
-	"github.com/stonehill-2345/go-aitable/option"
+	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/option"
 	wecomProvider "github.com/stonehill-2345/go-aitable/provider/wecom"
 )
 
@@ -41,34 +40,8 @@ func NewClient(ctx context.Context, opts ...option.Option) (*Client, error) {
 	}, nil
 }
 
-// GetRecordService 获取记录服务实例
-func (c *Client) GetRecordService() (api.RecordService[*model.StandardRecord], error) {
-	// 根据平台类型创建相应的服务实例
-	switch c.platform {
-	case PlatformWeCom:
-		// 检查配置类型
-		wecomConfig, ok := c.config.(*option.WeComConfig)
-		if !ok {
-			return nil, fmt.Errorf("invalid config type for wecom platform")
-		}
-		// 创建企微客户端
-		wecomClient, err := wecomProvider.NewClient(*wecomConfig)
-		if err != nil {
-			return nil, err
-		}
-		// 创建并返回泛型记录服务
-		return wecomProvider.NewRecordService[*model.StandardRecord](wecomClient), nil
-	case PlatformFeishu:
-		return nil, fmt.Errorf("feishu platform not implemented yet")
-	case PlatformDingTalk:
-		return nil, fmt.Errorf("dingtalk platform not implemented yet")
-	default:
-		return nil, fmt.Errorf("unsupported platform: %s", c.platform)
-	}
-}
-
 // GetTableService 获取表格服务实例
-func (c *Client) GetTableService() (api.TableService, error) {
+func (c *Client) GetTableService() (core.TableService, error) {
 	// 根据平台类型创建相应的服务实例
 	switch c.platform {
 	case PlatformWeCom:
@@ -94,7 +67,7 @@ func (c *Client) GetTableService() (api.TableService, error) {
 }
 
 // GetGenericRecordService 获取泛型记录服务实例
-func GetGenericRecordService[T model.BusinessModel](ctx context.Context, opts ...option.Option) (api.RecordService[T], error) {
+func GetGenericRecordService[T core.BusinessModel](ctx context.Context, opts ...option.Option) (core.RecordService[T], error) {
 	client, err := NewClient(ctx, opts...)
 	if err != nil {
 		return nil, err
@@ -105,7 +78,7 @@ func GetGenericRecordService[T model.BusinessModel](ctx context.Context, opts ..
 
 // GetRecordServiceFromClient 从现有客户端获取泛型记录服务实例
 // 这是核心功能，允许用户直接使用自定义业务模型
-func GetRecordServiceFromClient[T model.BusinessModel](client *Client) (api.RecordService[T], error) {
+func GetRecordServiceFromClient[T core.BusinessModel](client *Client) (core.RecordService[T], error) {
 	// 根据平台类型创建相应的服务实例
 	switch client.platform {
 	case PlatformWeCom:

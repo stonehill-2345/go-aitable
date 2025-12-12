@@ -7,9 +7,8 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"github.com/stonehill-2345/go-aitable"
-	"github.com/stonehill-2345/go-aitable/api"
-	"github.com/stonehill-2345/go-aitable/model"
-	"github.com/stonehill-2345/go-aitable/option"
+	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/option"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -48,15 +47,15 @@ func TestNewClientWithDingTalkConfig(t *testing.T) {
 
 // TestModel 测试业务模型
 type TestModel struct {
-	RecordID  string             `json:"record_id"`                                               // 智能表行ID
-	UserID    float64            `json:"uid" name:"用户ID" type:"number" sort:"idx1_desc_true"`     // 用户ID
-	UserName  string             `json:"user_name" name:"用户名" type:"text"`                        // 用户名
-	AvatarURL []model.ImageValue `json:"avatar_url" name:"头像" type:"image"`                       // 用户头像
-	Gender    string             `json:"gender" name:"性别" type:"option"`                          // 性别, 选项: 男,女,未知
-	Age       float64            `json:"age" name:"年龄" type:"number"`                             // 年龄
-	Hobby     []string           `json:"hobby" name:"爱好" type:"option"`                           // 爱好, 选项: 篮球,足球,跑步
-	DataTime  time.Time          `json:"data_time" name:"录入日期" type:"date" sort:"idx2_desc_true"` // 日期
-	Remark    string             `json:"remark" name:"备注" type:"text"`                            // 备注
+	RecordID  string            `json:"record_id"`                                               // 智能表行ID
+	UserID    float64           `json:"uid" name:"用户ID" type:"number" sort:"idx1_desc_true"`     // 用户ID
+	UserName  string            `json:"user_name" name:"用户名" type:"text"`                        // 用户名
+	AvatarURL []core.ImageValue `json:"avatar_url" name:"头像" type:"image"`                       // 用户头像
+	Gender    string            `json:"gender" name:"性别" type:"option"`                          // 性别, 选项: 男,女,未知
+	Age       float64           `json:"age" name:"年龄" type:"number"`                             // 年龄
+	Hobby     []string          `json:"hobby" name:"爱好" type:"option"`                           // 爱好, 选项: 篮球,足球,跑步
+	DataTime  time.Time         `json:"data_time" name:"录入日期" type:"date" sort:"idx2_desc_true"` // 日期
+	Remark    string            `json:"remark" name:"备注" type:"text"`                            // 备注
 }
 
 // 实现BusinessModel约束
@@ -81,33 +80,6 @@ func (r *RedisTokenCache) Delete(ctx context.Context, key string) error {
 	return r.client.Del(ctx, key).Err()
 }
 
-func TestGetRecordService(t *testing.T) {
-	ctx := context.Background()
-	// 创建客户端
-	client, err := aitable.NewClient(ctx,
-		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("corp_id", "app_secret"),
-	)
-	assert.NoError(t, err)
-	assert.NotNil(t, client)
-
-	// 获取泛型记录服务
-	service, err := client.GetRecordService()
-	assert.NoError(t, err)
-	assert.NotNil(t, service)
-
-	// 测试创建GetRecordsRequest
-	getReq := &api.GetRecordsRequest{
-		DocID:   "test_doc_id",
-		SheetID: "test_sheet_id",
-		Options: &api.RecordOptions{
-			PageSize: 10,
-			PageNum:  1,
-		},
-	}
-	assert.NotNil(t, getReq)
-}
-
 func TestGetTableService(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
@@ -124,7 +96,7 @@ func TestGetTableService(t *testing.T) {
 	assert.NotNil(t, tableService)
 
 	// 测试创建CreateTableRequest
-	createTableReq := &api.CreateTableRequest{
+	createTableReq := &core.CreateTableRequest{
 		DocName:    "test_table_name",
 		DocType:    10,
 		AdminUsers: []string{"zhangsan", "lisi"},
@@ -132,7 +104,7 @@ func TestGetTableService(t *testing.T) {
 	assert.NotNil(t, createTableReq)
 
 	// 测试创建GetSheetsRequest
-	getSheetsReq := &api.GetSheetsRequest{
+	getSheetsReq := &core.GetSheetsRequest{
 		DocID:            "test_doc_id",
 		SheetID:          "test_sheet_id",
 		NeedAllTypeSheet: true,

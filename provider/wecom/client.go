@@ -11,10 +11,11 @@ import (
 	"time"
 
 	jsoniter "github.com/json-iterator/go"
-	"github.com/stonehill-2345/go-aitable/internal/cache"
-	"github.com/stonehill-2345/go-aitable/internal/errors"
-	"github.com/stonehill-2345/go-aitable/internal/logger"
-	"github.com/stonehill-2345/go-aitable/option"
+	"github.com/stonehill-2345/go-aitable/core/option"
+	"github.com/stonehill-2345/go-aitable/pkg/cache"
+	"github.com/stonehill-2345/go-aitable/pkg/errors"
+	"github.com/stonehill-2345/go-aitable/pkg/logger"
+	"github.com/stonehill-2345/go-aitable/pkg/utils"
 )
 
 // Client 企微智能表客户端
@@ -549,67 +550,30 @@ func (c *Client) UploadAndReplaceImageURL(ctx context.Context, docID string, che
 
 		// 检查是否为图片数组
 		if imageArr, ok := value.([]CellImageValue); ok && len(imageArr) > 0 {
-			updated := false
 			for idx, img := range imageArr {
+				if img.ImageUrl == "" {
+					continue
+				}
 				if img.ID == "" {
-					imageArr[idx].ID = GetFileNameFromUrl(img.ImageUrl)
+					imageArr[idx].ID = utils.MD5(img.ImageUrl)
 				}
 				if img.Title == "" {
-					imageArr[idx].Title = GetFileNameFromUrl(img.ImageUrl)
+					imageArr[idx].Title = utils.GetFileNameFromUrl(img.ImageUrl)
 				}
 				// 检查是否需要上传：URL不为空且不是企微图片
-				if img.ImageUrl != "" && !strings.Contains(img.ImageUrl, "qpic.cn") {
+				if !strings.Contains(img.ImageUrl, "qpic.cn") {
 					qpicInfo, err := c.UploadWebDocImageFromURL(ctx, docID, img.ImageUrl)
 					if err != nil {
 						c.logger.Warnf("UploadAndReplaceImageURL UploadWebDocImageFromURL: err", err, "imageURL", img.ImageUrl)
 						continue
 					}
-					// 更新图片信息
 					imageArr[idx].ImageUrl = qpicInfo.URL
 					imageArr[idx].Height = int32(qpicInfo.Height)
 					imageArr[idx].Width = int32(qpicInfo.Width)
-					updated = true
 				}
 			}
-			if updated {
-				// 更新原字段，而不是硬编码的"封面"
-				checkData[fieldName] = imageArr
-			}
-		} else if imgUrl, ok := value.(string); ok {
-			// 检查是否为字符串图片URL
-			// 检查是否需要上传：URL不为空且不是企微图片且是图片格式
-			if imgUrl != "" && !strings.Contains(imgUrl, "qpic.cn") && isImageURL(imgUrl) {
-				qpicInfo, err := c.UploadWebDocImageFromURL(ctx, docID, imgUrl)
-				if err != nil {
-					c.logger.Warnf("UploadAndReplaceImageURL UploadWebDocImageFromURL: err", err, "imageURL", imgUrl)
-					continue
-				}
-				// 更新为企微图片格式
-				checkData[fieldName] = []CellImageValue{{
-					ImageUrl: qpicInfo.URL,
-					Height:   int32(qpicInfo.Height),
-					Width:    int32(qpicInfo.Width),
-				}}
-			}
-		} else if imgUrls, ok := value.([]string); ok {
-			// 检查是否为字符串数组图片URL
-			updated := false
-			for idx, imgUrl := range imgUrls {
-				// 检查是否需要上传：URL不为空且不是企微图片且是图片格式
-				if imgUrl != "" && !strings.Contains(imgUrl, "qpic.cn") && isImageURL(imgUrl) {
-					qpicInfo, err := c.UploadWebDocImageFromURL(ctx, docID, imgUrl)
-					if err != nil {
-						c.logger.Warnf("UploadAndReplaceImageURL UploadWebDocImageFromURL: err", err, "imageURL", imgUrl)
-						continue
-					}
-					// 更新URL
-					imgUrls[idx] = qpicInfo.URL
-					updated = true
-				}
-			}
-			if updated {
-				checkData[fieldName] = imgUrls
-			}
+			// 更新原字段，而不是硬编码的"封面"
+			checkData[fieldName] = imageArr
 		}
 	}
 }

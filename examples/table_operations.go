@@ -7,7 +7,7 @@ import (
 
 	"github.com/stonehill-2345/go-aitable"
 	"github.com/stonehill-2345/go-aitable/api"
-	"github.com/stonehill-2345/go-aitable/option"
+	"github.com/stonehill-2345/go-aitable/core/option"
 )
 
 // TableOperationsExample 表格操作示例

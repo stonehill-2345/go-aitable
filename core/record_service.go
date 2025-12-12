@@ -1,9 +1,7 @@
-package api
+package core
 
 import (
 	"context"
-
-	"github.com/stonehill-2345/go-aitable/model"
 )
 
 // GetRecordsRequest 查询记录请求
@@ -17,7 +15,7 @@ type GetRecordsRequest struct {
 }
 
 // GetRecordsResponse 查询记录响应
-type GetRecordsResponse[T model.BusinessModel] struct {
+type GetRecordsResponse[T BusinessModel] struct {
 	// Records 记录列表
 	Records []T `json:"records"`
 	// Total 总记录数
@@ -25,7 +23,7 @@ type GetRecordsResponse[T model.BusinessModel] struct {
 }
 
 // CreateRecordsRequest 创建记录请求
-type CreateRecordsRequest[T model.BusinessModel] struct {
+type CreateRecordsRequest[T BusinessModel] struct {
 	// DocID 文档ID
 	DocID string `json:"docid"`
 	// SheetID 子表ID
@@ -41,7 +39,7 @@ type CreateRecordsResponse struct {
 }
 
 // UpdateRecordsRequest 更新记录请求
-type UpdateRecordsRequest[T model.BusinessModel] struct {
+type UpdateRecordsRequest[T BusinessModel] struct {
 	// DocID 文档ID
 	DocID string `json:"docid"`
 	// SheetID 子表ID
@@ -73,13 +71,13 @@ type BatchGetByFieldRequest struct {
 }
 
 // BatchGetByFieldResponse 批量按字段查询响应
-type BatchGetByFieldResponse[T model.BusinessModel] struct {
+type BatchGetByFieldResponse[T BusinessModel] struct {
 	// Records 记录列表
 	Records []T `json:"records"`
 }
 
 // RecordService 泛型记录服务接口：T 为业务模型（需实现BusinessModel）
-type RecordService[T model.BusinessModel] interface {
+type RecordService[T BusinessModel] interface {
 	// GetRecords 泛型查询：返回泛型切片、总条数、错误
 	GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRecordsResponse[T], error)
 

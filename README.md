@@ -110,8 +110,8 @@ import (
     "context"
     "fmt"
     "github.com/stonehill-2345/go-aitable"
-    "github.com/stonehill-2345/go-aitable/option"
-    "github.com/stonehill-2345/go-aitable/api"
+    "github.com/stonehill-2345/go-aitable/core/option"
+    "github.com/stonehill-2345/go-aitable/core"
 )
 
 func main() {
@@ -158,9 +158,9 @@ import (
     "context"
     "fmt"
     "github.com/stonehill-2345/go-aitable"
-    "github.com/stonehill-2345/go-aitable/option"
-    "github.com/stonehill-2345/go-aitable/api"
-    "github.com/stonehill-2345/go-aitable/model"
+    "github.com/stonehill-2345/go-aitable/core/option"
+    "github.com/stonehill-2345/go-aitable/core"
+    "github.com/stonehill-2345/go-aitable/core"
 )
 
 // Define your custom business model
@@ -268,7 +268,7 @@ The generic converter handles model mapping automatically:
 ```go
 import (
     "github.com/stonehill-2345/go-aitable/generic"
-    "github.com/stonehill-2345/go-aitable/model"
+    "github.com/stonehill-2345/go-aitable/core"
 )
 
 // Create a generic converter

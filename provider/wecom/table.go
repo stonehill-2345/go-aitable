@@ -3,7 +3,7 @@ package wecom
 import (
 	"context"
 
-	"github.com/stonehill-2345/go-aitable/api"
+	"github.com/stonehill-2345/go-aitable/core"
 )
 
 // TableServiceImpl 表格服务实现
@@ -12,14 +12,14 @@ type TableServiceImpl struct {
 }
 
 // NewTableService 创建表格服务实例
-func NewTableService(client *Client) api.TableService {
+func NewTableService(client *Client) core.TableService {
 	return &TableServiceImpl{
 		client: client,
 	}
 }
 
 // CreateTable 创建表格
-func (s *TableServiceImpl) CreateTable(ctx context.Context, req *api.CreateTableRequest) (*api.CreateTableResponse, error) {
+func (s *TableServiceImpl) CreateTable(ctx context.Context, req *core.CreateTableRequest) (*core.CreateTableResponse, error) {
 	// 构建请求
 	wecomReq := &CreateDocRequest{
 		DocType:    uint32(req.DocType),
@@ -33,18 +33,18 @@ func (s *TableServiceImpl) CreateTable(ctx context.Context, req *api.CreateTable
 		return nil, err
 	}
 
-	tableInfo := &api.TableInfo{
+	tableInfo := &core.TableInfo{
 		DocID: resp.DocID,
 		URL:   resp.URL,
 	}
 
-	return &api.CreateTableResponse{
+	return &core.CreateTableResponse{
 		TableInfo: tableInfo,
 	}, nil
 }
 
 // GetSheets 查询子表
-func (s *TableServiceImpl) GetSheets(ctx context.Context, req *api.GetSheetsRequest) (*api.GetSheetsResponse, error) {
+func (s *TableServiceImpl) GetSheets(ctx context.Context, req *core.GetSheetsRequest) (*core.GetSheetsResponse, error) {
 	// 构建请求
 	wecomReq := &GetSheetRequest{
 		DocID:            req.DocID,
@@ -58,10 +58,10 @@ func (s *TableServiceImpl) GetSheets(ctx context.Context, req *api.GetSheetsRequ
 		return nil, err
 	}
 
-	// 转换为api.SheetInfo列表
-	apiSheetInfos := make([]api.SheetInfo, len(resp.SheetList))
+	// 转换为core.SheetInfo列表
+	apiSheetInfos := make([]core.SheetInfo, len(resp.SheetList))
 	for i, sheetInfo := range resp.SheetList {
-		apiSheetInfos[i] = api.SheetInfo{
+		apiSheetInfos[i] = core.SheetInfo{
 			SheetID:   sheetInfo.SheetID,
 			Title:     sheetInfo.Title,
 			IsVisible: sheetInfo.IsVisible,
@@ -69,7 +69,7 @@ func (s *TableServiceImpl) GetSheets(ctx context.Context, req *api.GetSheetsRequ
 		}
 	}
 
-	return &api.GetSheetsResponse{
+	return &core.GetSheetsResponse{
 		Sheets: apiSheetInfos,
 	}, nil
 }
