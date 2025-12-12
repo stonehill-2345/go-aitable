@@ -59,8 +59,8 @@ type Record struct {
 // CellTextValue 单元格值
 type CellTextValue struct {
 	Type string `json:"type,omitempty"` // 类型，内容为文本(值为text)、内容为链接(值为url)，非必填
-	Text string `json:"text,omitempty"` // 文本内容，非必填
-	Link string `json:"link,omitempty"` // 链接，当type时url时，表示链接跳转url，非必填
+	Text string `json:"text"`           // 文本内容，非必填
+	Link string `json:"link"`           // 链接，当type时url时，表示链接跳转url，非必填
 }
 
 // CellImageValue 单元格值

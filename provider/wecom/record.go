@@ -43,6 +43,7 @@ func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *api.GetRecor
 		ViewID:  options.ViewID,
 		Offset:  (options.PageNum - 1) * options.PageSize,
 		Limit:   options.PageSize,
+		Sort:    BuildSorts(new(T)),
 	}
 
 	// 调用企微API
@@ -121,7 +122,7 @@ func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *api.Creat
 }
 
 // UpdateRecords 更新记录
-func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.UpdateRecordsRequest[T]) error {
+func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.UpdateRecordsRequest[T], options ...api.RecordOptions) error {
 	// 转换为企微请求
 	wecomRecords := make([]struct {
 		RecordID string         `json:"record_id"`
@@ -138,7 +139,7 @@ func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.Updat
 		recordID := standardRecord.GetRecordID()
 
 		// 构建更新值
-		values := BuildTableRecord(businessRecord)
+		values := BuildTableRecord(businessRecord, options...)
 		wecomRecords = append(wecomRecords, struct {
 			RecordID string         `json:"record_id"`
 			Values   map[string]any `json:"values"`
@@ -161,12 +162,9 @@ func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.Updat
 }
 
 // DeleteRecords 删除记录
-func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *api.DeleteRecordsRequest[T]) error {
+func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *api.DeleteRecordsRequest) error {
 	// 提取记录ID
-	recordIDs := make([]string, 0, len(req.Records))
-	for _, record := range req.Records {
-		recordIDs = append(recordIDs, record.GetRecordID())
-	}
+	recordIDs := req.RecordIDs
 
 	// 构建请求
 	wecomReq := &DeleteRecordsRequest{

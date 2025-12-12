@@ -187,13 +187,13 @@ func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *api.Creat
 }
 
 // UpdateRecords 更新记录
-func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.UpdateRecordsRequest[T]) error {
+func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *api.UpdateRecordsRequest[T], options ...api.RecordOptions) error {
 	// 飞书多维表格API实现
 	return fmt.Errorf("UpdateRecords not implemented for feishu")
 }
 
 // DeleteRecords 删除记录
-func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *api.DeleteRecordsRequest[T]) error {
+func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *api.DeleteRecordsRequest) error {
 	// 飞书多维表格API实现
 	return fmt.Errorf("DeleteRecords not implemented for feishu")
 }

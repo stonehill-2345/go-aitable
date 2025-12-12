@@ -5,11 +5,13 @@ import (
 	"net/url"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/stonehill-2345/go-aitable/api"
 	"github.com/stonehill-2345/go-aitable/model"
 )
 
@@ -132,7 +134,15 @@ func ParseTableRecord[T any](values map[string]any) T {
 }
 
 // BuildTableRecord 适用于V2版本，构建动态结构对比（map[string][]any）
-func BuildTableRecord[T any](value T) map[string]any {
+func BuildTableRecord[T any](value T, options ...api.RecordOptions) map[string]any {
+	var zeroUpdateFields []string
+	if len(options) > 0 {
+		for _, op := range options {
+			if len(op.ZeroUpdateFields) > 0 {
+				zeroUpdateFields = append(zeroUpdateFields, op.ZeroUpdateFields...)
+			}
+		}
+	}
 	result := make(map[string]any)
 
 	v := reflect.ValueOf(value)
@@ -155,6 +165,7 @@ func BuildTableRecord[T any](value T) map[string]any {
 		cellType := sf.Tag.Get("type")
 		fieldName := sf.Tag.Get("name")
 		sync := sf.Tag.Get("sync")
+		isZeroUpdateField := slices.Contains(zeroUpdateFields, fieldName)
 		// name和cellType不能为空
 		if fieldName == "" || cellType == "" {
 			continue
@@ -177,7 +188,7 @@ func BuildTableRecord[T any](value T) map[string]any {
 				strSlice := fv.Interface().([]string)
 				textValues := make([]CellTextValue, 0, len(strSlice))
 				for _, s := range strSlice {
-					if s == "" { // 空字符串不做处理
+					if s == "" && !isZeroUpdateField { // 空字符串不做处理
 						continue
 					}
 					textValues = append(textValues, CellTextValue{Text: s, Type: "text"})
@@ -185,7 +196,7 @@ func BuildTableRecord[T any](value T) map[string]any {
 				if len(textValues) > 0 { // 空切片不做处理
 					result[fieldName] = textValues
 				}
-			} else if fv.Kind() == reflect.String && fv.String() != "" { // 零值空字符串不做处理
+			} else if fv.Kind() == reflect.String && (fv.String() != "" || isZeroUpdateField) { // 零值空字符串不做处理
 				result[fieldName] = []CellTextValue{{Text: fv.String(), Type: "text"}}
 			}
 		case "number":
@@ -194,14 +205,14 @@ func BuildTableRecord[T any](value T) map[string]any {
 			}
 		case "date": // 智能表的数据日期，string(以毫秒为单位的unix时间戳)
 			if tm, ok := toTime(fv); ok {
-				if tm.IsZero() { // 零值时间不做处理
+				if tm.IsZero() && !isZeroUpdateField { // 零值时间不做处理
 					continue
 				}
 				result[fieldName] = strconv.FormatInt(tm.UnixMilli(), 10)
 			}
 		case "url": // 兼容链接操作：若传入string类型，则转换为[]CellTextValue
 			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "CellTextValue" {
-				if fv.Len() == 0 { // 空切片不做处理
+				if fv.Len() == 0 && !isZeroUpdateField { // 空切片不做处理
 					continue
 				}
 				result[fieldName] = fv.Interface()
@@ -209,30 +220,30 @@ func BuildTableRecord[T any](value T) map[string]any {
 				strSlice := fv.Interface().([]string)
 				textValues := make([]CellTextValue, 0, len(strSlice))
 				for _, s := range strSlice {
-					if s == "" { // 空字符串不做处理
+					if s == "" && !isZeroUpdateField { // 空字符串不做处理
 						continue
 					}
 					textValues = append(textValues, CellTextValue{Text: s, Type: "url", Link: s})
 				}
 				result[fieldName] = textValues
 			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(CellTextValue{}) {
-				if fv.Interface().(CellTextValue).Text == "" { // 零值空字符串不做处理
+				if fv.Interface().(CellTextValue).Text == "" && !isZeroUpdateField { // 零值空字符串不做处理
 					continue
 				}
 				result[fieldName] = []CellTextValue{fv.Interface().(CellTextValue)}
-			} else if fv.Kind() == reflect.String && fv.String() != "" { // 零值空字符串不做处理
+			} else if fv.Kind() == reflect.String && (fv.String() != "" || isZeroUpdateField) { // 零值空字符串不做处理
 				result[fieldName] = []CellTextValue{{Text: fv.String(), Type: "url", Link: fv.String()}}
 			}
 		case "image":
 			// 兼容图片操作：若传入string类型，则转换为[]CellImageValue
 			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "CellImageValue" {
-				if fv.Len() == 0 { // 空切片不做处理
+				if fv.Len() == 0 && !isZeroUpdateField { // 空切片不做处理
 					continue
 				}
 				result[fieldName] = fv.Interface()
 			} else if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
 				// 支持model.ImageValue切片类型
-				if fv.Len() == 0 { // 空切片不做处理
+				if fv.Len() == 0 && !isZeroUpdateField { // 空切片不做处理
 					continue
 				}
 				// 转换为[]CellImageValue
@@ -264,11 +275,11 @@ func BuildTableRecord[T any](value T) map[string]any {
 					result[fieldName] = imageValues
 				}
 			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(CellImageValue{}) {
-				if fv.Interface().(CellImageValue).ImageUrl == "" { // 零值空字符串不做处理
+				if fv.Interface().(CellImageValue).ImageUrl == "" && !isZeroUpdateField { // 零值空字符串不做处理
 					continue
 				}
 				result[fieldName] = []CellImageValue{fv.Interface().(CellImageValue)}
-			} else if fv.Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
+				// } else if fv.Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
 				// 支持单个model.ImageValue类型
 				// 修复：当fv.Kind()是reflect.Struct时，fv.Type()已经是具体的结构体类型，不需要再调用.Elem()
 			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(model.ImageValue{}) {
@@ -291,7 +302,7 @@ func BuildTableRecord[T any](value T) map[string]any {
 					}
 					result[fieldName] = []CellImageValue{cellImage}
 				}
-			} else if fv.Kind() == reflect.String && fv.String() != "" { // 零值空字符串不做处理
+			} else if fv.Kind() == reflect.String && (fv.String() != "" || isZeroUpdateField) { // 零值空字符串不做处理
 				result[fieldName] = []CellImageValue{{ImageUrl: fv.String()}}
 			}
 		default:
@@ -299,247 +310,6 @@ func BuildTableRecord[T any](value T) map[string]any {
 		}
 	}
 	return result
-}
-
-// CompareTableRecord 适用于V2版本，对比动态结构对比（map[string][]any）
-func CompareTableRecord[T any](newData, tableData T) map[string]any {
-	updateData := map[string]any{}
-
-	// 处理 newData 反射信息
-	nv := reflect.ValueOf(newData)
-	nt := reflect.TypeOf(newData)
-	for nv.Kind() == reflect.Pointer {
-		if nv.IsNil() {
-			return updateData
-		}
-		nv = nv.Elem()
-		nt = nv.Type()
-	}
-	// 处理 tableData 反射信息
-	ov := reflect.ValueOf(tableData)
-	for ov.Kind() == reflect.Pointer {
-		if ov.IsNil() {
-			break
-		}
-		ov = ov.Elem()
-	}
-	if nv.Kind() != reflect.Struct || ov.Kind() != reflect.Struct {
-		return updateData
-	}
-
-	// 字段逐个比较
-	for i := 0; i < nt.NumField(); i++ {
-		sf := nt.Field(i)
-		sync := sf.Tag.Get("sync")
-		cellType := sf.Tag.Get("type")
-		fieldName := sf.Tag.Get("name")
-		// name和cellType不能为空
-		if fieldName == "" || cellType == "" {
-			continue
-		}
-		if sync == "false" {
-			continue
-		}
-		// 非导出字段跳过（PkgPath 非空表示未导出）
-		if sf.PkgPath != "" {
-			continue
-		}
-		nfv := nv.Field(i) // new value
-		ofV := ov.Field(i) // old value
-
-		switch cellType {
-		case "text", "option":
-			if nfv.Kind() == reflect.Slice && nfv.Type().Elem().Kind() == reflect.Struct && nfv.Type().Elem().Name() == "CellTextValue" {
-				ns := nfv.Interface().([]CellTextValue)
-				if os, ok := ofV.Interface().([]CellTextValue); ok {
-					if len(ns) != len(os) {
-						updateData[fieldName] = ns
-					} else {
-						for i := range ns {
-							if ns[i].Text != os[i].Text || ns[i].Type != os[i].Type || ns[i].Link != os[i].Link {
-								updateData[fieldName] = ns
-								break
-							}
-						}
-					}
-				} else if len(ns) > 0 { // 空切片不做处理
-					updateData[fieldName] = ns
-				}
-			} else if nfv.Kind() == reflect.Slice && nfv.Type().Elem().Kind() == reflect.String {
-				ns := nfv.Interface().([]string)
-				if os, ok := ofV.Interface().([]string); ok {
-					if len(ns) != len(os) {
-						newCell := []CellTextValue{}
-						for _, s := range ns {
-							if s == "" { // 空字符串不做处理
-								continue
-							}
-							newCell = append(newCell, CellTextValue{Text: s, Type: "text"})
-						}
-						if len(newCell) > 0 { // 空切片不做处理
-							updateData[fieldName] = newCell
-						}
-					} else {
-						needUpdate := false
-						for i := range ns {
-							if ns[i] != os[i] {
-								needUpdate = true
-								break
-							}
-						}
-						if needUpdate {
-							newCell := []CellTextValue{}
-							for _, s := range ns {
-								if s == "" { // 空字符串不做处理
-									continue
-								}
-								newCell = append(newCell, CellTextValue{Text: s, Type: "text"})
-							}
-							if len(newCell) > 0 { // 空切片不做处理
-								updateData[fieldName] = newCell
-							}
-						}
-					}
-				} else if len(ns) > 0 { // 空切片不做处理
-					newCell := []CellTextValue{}
-					for _, s := range ns {
-						if s == "" { // 空字符串不做处理
-							continue
-						}
-						newCell = append(newCell, CellTextValue{Text: s, Type: "text"})
-					}
-					if len(newCell) > 0 { // 空切片不做处理
-						updateData[fieldName] = newCell
-					}
-				}
-			} else if nfv.Kind() == reflect.String && ofV.Kind() == reflect.String {
-				ns, os := nfv.String(), ofV.String()
-				if ns != os && ns != "" { // 零值空字符串不做处理
-					updateData[fieldName] = []CellTextValue{{Text: ns, Type: "text"}}
-				}
-			}
-		case "date":
-			if ns, ok1 := toTime(nfv); ok1 {
-				if os, ok2 := toTime(ofV); ok2 {
-					if !ns.Equal(os) {
-						updateData[fieldName] = strconv.FormatInt(ns.UnixMilli(), 10)
-					}
-				} else {
-					// 如果旧值解析失败，说明有变化
-					updateData[fieldName] = strconv.FormatInt(ns.UnixMilli(), 10)
-				}
-			}
-		case "number":
-			if nn, ok1 := toFloat64(nfv); ok1 {
-				if on, ok2 := toFloat64(ofV); ok2 {
-					if nn != on {
-						updateData[fieldName] = nn // 确保为 float64
-					}
-				} else {
-					updateData[fieldName] = nn
-				}
-			}
-		case "url":
-			if nfv.Kind() == reflect.Slice && nfv.Type().Elem().Kind() == reflect.Struct && nfv.Type().Elem().Name() == "CellTextValue" {
-				ns := nfv.Interface().([]CellTextValue)
-				if os, ok := ofV.Interface().([]CellTextValue); ok {
-					if len(ns) != len(os) {
-						updateData[fieldName] = ns
-					} else {
-						for i := range ns {
-							if ns[i].Text != os[i].Text || ns[i].Link != os[i].Link {
-								updateData[fieldName] = ns
-								break
-							}
-						}
-					}
-				} else {
-					updateData[fieldName] = ns
-				}
-			} else if nfv.Kind() == reflect.Struct && nfv.Type() == reflect.TypeOf(CellTextValue{}) {
-				ns := nfv.Interface().(CellTextValue)
-				if os, ok := ofV.Interface().(CellTextValue); ok {
-					if ns.Text != os.Text || ns.Link != os.Link {
-						updateData[fieldName] = []CellTextValue{ns}
-					}
-				} else {
-					updateData[fieldName] = []CellTextValue{ns}
-				}
-			} else if nfv.Kind() == reflect.Slice && nfv.Type().Elem().Kind() == reflect.String {
-				ns := nfv.Interface().([]string)
-				if os, ok := ofV.Interface().([]string); ok {
-					if len(ns) != len(os) {
-						updateData[fieldName] = []CellTextValue{{Text: ns[0], Type: "url", Link: ns[0]}}
-					} else {
-						for i := range ns {
-							if ns[i] != os[i] {
-								updateData[fieldName] = []CellTextValue{{Text: ns[i], Type: "url", Link: ns[i]}}
-								break
-							}
-						}
-					}
-				} else {
-					updateData[fieldName] = ns
-				}
-			} else if nfv.Kind() == reflect.String && ofV.Kind() == reflect.String {
-				ns, os := nfv.String(), ofV.String()
-				if ns != os {
-					updateData[fieldName] = []CellTextValue{{Text: ns, Type: "url", Link: ns}}
-				}
-			}
-		case "image":
-			if nfv.Kind() == reflect.Slice && nfv.Type().Elem().Kind() == reflect.Struct && nfv.Type().Elem().Name() == "CellImageValue" {
-				ns := nfv.Interface().([]CellImageValue)
-				if os, ok := ofV.Interface().([]CellImageValue); ok {
-					if len(ns) != len(os) {
-						updateData[fieldName] = ns
-					} else {
-						for i := range ns {
-							// if ns[i].ID != os[i].ID || ns[i].Title != os[i].Title || ns[i].ImageUrl != os[i].ImageUrl {
-							if ns[i].ID != os[i].ID { // 图片ID不同，说明有变化
-								updateData[fieldName] = ns
-								break
-							}
-						}
-					}
-				} else {
-					updateData[fieldName] = ns
-				}
-			} else if nfv.Kind() == reflect.Struct && nfv.Type() == reflect.TypeOf(CellImageValue{}) {
-				ns := nfv.Interface().(CellImageValue)
-				if os, ok := ofV.Interface().(CellImageValue); ok {
-					// if ns[i].ID != os[i].ID || ns[i].Title != os[i].Title || ns[i].ImageUrl != os[i].ImageUrl {
-					if ns.ID != os.ID { // 图片ID不同，说明有变化
-						updateData[fieldName] = []CellImageValue{ns}
-					}
-				} else {
-					updateData[fieldName] = []CellImageValue{ns}
-				}
-			} else if nfv.Kind() == reflect.Slice && nfv.Type().Elem().Kind() == reflect.String {
-				ns := nfv.Interface().([]string)
-				if os, ok := ofV.Interface().([]string); ok {
-					if len(ns) != len(os) {
-						updateData[fieldName] = []CellImageValue{{ImageUrl: ns[0]}}
-					} else {
-						for i := range ns {
-							if ns[i] != os[i] { // 图片URL不同，说明有变化
-								updateData[fieldName] = []CellImageValue{{ImageUrl: ns[i]}}
-								break
-							}
-						}
-					}
-				} else {
-					updateData[fieldName] = ns
-				}
-			} else if nfv.Kind() == reflect.String && ofV.Kind() == reflect.String {
-				ns, os := nfv.String(), ofV.String()
-				if ns != os { // 图片URL不同，说明有变化
-					updateData[fieldName] = []CellImageValue{{ImageUrl: ns}}
-				}
-			}
-		}
-	}
-	return updateData
 }
 
 // BuildSorts 解析结构体字段的 sort tag，返回排序规则

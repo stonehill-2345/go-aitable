@@ -158,7 +158,7 @@ func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRe
 
 	// 构建请求URL
 	urlStr := fmt.Sprintf("%s/cgi-bin/wedoc/smartsheet/get_records?access_token=%s", c.config.QiWeiDomain, accessToken)
-
+	c.logger.Infof("GetRecords req: %v", req)
 	// 发送请求
 	respBody, err := c.doRequest(ctx, http.MethodPost, urlStr, req)
 	if err != nil {

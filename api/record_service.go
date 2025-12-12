@@ -51,13 +51,13 @@ type UpdateRecordsRequest[T model.BusinessModel] struct {
 }
 
 // DeleteRecordsRequest 删除记录请求
-type DeleteRecordsRequest[T model.BusinessModel] struct {
+type DeleteRecordsRequest struct {
 	// DocID 文档ID
 	DocID string `json:"docid"`
 	// SheetID 子表ID
 	SheetID string `json:"sheet_id"`
-	// Records 要删除的记录列表
-	Records []T `json:"records"`
+	// RecordIDs 要删除的记录ID列表
+	RecordIDs []string `json:"record_ids"`
 }
 
 // BatchGetByFieldRequest 批量按字段查询请求
@@ -87,22 +87,20 @@ type RecordService[T model.BusinessModel] interface {
 	CreateRecords(ctx context.Context, req *CreateRecordsRequest[T]) (*CreateRecordsResponse, error)
 
 	// UpdateRecords 泛型更新：支持按ID更新任意业务模型字段
-	UpdateRecords(ctx context.Context, req *UpdateRecordsRequest[T]) error
+	UpdateRecords(ctx context.Context, req *UpdateRecordsRequest[T], options ...RecordOptions) error
 
 	// DeleteRecords 泛型删除：支持按业务模型的RecordID删除
-	DeleteRecords(ctx context.Context, req *DeleteRecordsRequest[T]) error
+	DeleteRecords(ctx context.Context, req *DeleteRecordsRequest) error
 }
 
 // RecordOption 记录操作选项类型
-type RecordOption func(*RecordOptions)
+// type RecordOption func(*RecordOptions)
 
 // RecordOptions 记录操作选项
 type RecordOptions struct {
-	PageSize int
-	PageNum  int
-	// SortBy   string
-	// SortDesc bool
-	Filter string
-	ViewID string
-	Fields []string
+	PageSize         int
+	PageNum          int
+	Filter           string
+	ViewID           string
+	ZeroUpdateFields []string // 零值字段更新
 }

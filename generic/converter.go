@@ -524,12 +524,11 @@ func (c *GenericConverter[S, B, T]) BusinessToStandard(business T) (S, error) {
 		fieldValue := bizVal.Field(i)
 		fieldType := field.Tag.Get("type")
 		// 调试信息
-		fmt.Printf("DEBUG: Field: %s, Name: %s, TypeTag: %s, Kind: %s, Type: %s, IsSlice: %t\n",
-			field.Name, fieldName, fieldType, fieldValue.Kind(), fieldValue.Type(), fieldValue.Kind() == reflect.Slice)
+		// fmt.Printf("DEBUG: Field: %s, Name: %s, TypeTag: %s, Kind: %s, Type: %s, IsSlice: %t\n",field.Name, fieldName, fieldType, fieldValue.Kind(), fieldValue.Type(), fieldValue.Kind() == reflect.Slice)
 
 		// 特殊处理图片类型
 		if fieldName == "头像" || fieldType == "image" { // 更宽松的条件，确保能触发图片处理逻辑
-			fmt.Printf("DEBUG: Image field detected: %s\n", fieldName)
+			// fmt.Printf("DEBUG: Image field detected: %s\n", fieldName)
 			// 获取model.ImageValue的类型
 			coreImageType := reflect.TypeOf((*model.ImageValue)(nil)).Elem()
 			if fieldValue.Type().Elem() == coreImageType {

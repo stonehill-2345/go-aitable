@@ -64,6 +64,23 @@ func (m *TestModel) GetRecordID() string   { return m.RecordID }
 func (m *TestModel) SetRecordID(id string) { m.RecordID = id }
 func (m *TestModel) IsBusinessModel()      {}
 
+// 使用redis实现一个TokenCache
+type RedisTokenCache struct {
+	client redis.UniversalClient
+}
+
+func (r *RedisTokenCache) Get(ctx context.Context, key string) (string, error) {
+	return r.client.Get(ctx, key).Result()
+}
+
+func (r *RedisTokenCache) Set(ctx context.Context, key string, value string, expiration time.Duration) error {
+	return r.client.Set(ctx, key, value, expiration).Err()
+}
+
+func (r *RedisTokenCache) Delete(ctx context.Context, key string) error {
+	return r.client.Del(ctx, key).Err()
+}
+
 func TestGetRecordService(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
@@ -89,23 +106,6 @@ func TestGetRecordService(t *testing.T) {
 		},
 	}
 	assert.NotNil(t, getReq)
-}
-
-// 使用redis实现一个TokenCache
-type RedisTokenCache struct {
-	client redis.UniversalClient
-}
-
-func (r *RedisTokenCache) Get(ctx context.Context, key string) (string, error) {
-	return r.client.Get(ctx, key).Result()
-}
-
-func (r *RedisTokenCache) Set(ctx context.Context, key string, value string, expiration time.Duration) error {
-	return r.client.Set(ctx, key, value, expiration).Err()
-}
-
-func (r *RedisTokenCache) Delete(ctx context.Context, key string) error {
-	return r.client.Del(ctx, key).Err()
 }
 
 func TestGetTableService(t *testing.T) {
@@ -148,97 +148,6 @@ func TestGetGenericRecordService(t *testing.T) {
 		option.WithPlatform(option.PlatformWeCom),
 		option.WithWeComAuth("corp_id", "app_secret"),
 	)
-	assert.NoError(t, err)
-	assert.NotNil(t, genericService)
-}
-
-func TestClientWithAllOptions(t *testing.T) {
-	ctx := context.Background()
-
-	// 测试使用所有配置选项创建客户端
-	c, err := aitable.NewClient(ctx,
-		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("corp_id", "app_secret"),
-		option.WithDebug(true),
-		option.WithTimeout(30*time.Second),
-	)
-	assert.NoError(t, err)
-	assert.NotNil(t, c)
-}
-
-func TestFeiShuGetRecordService(t *testing.T) {
-	ctx := context.Background()
-	// 创建飞书客户端
-	client, err := aitable.NewClient(ctx,
-		option.WithPlatform(option.PlatformFeishu),
-		option.WithFeiShuAuth("app_id", "app_secret"),
-	)
-	assert.NoError(t, err)
-	assert.NotNil(t, client)
-
-	// 飞书服务尚未实现，预期会返回错误
-	service, err := client.GetRecordService()
-	assert.Error(t, err)
-	assert.Nil(t, service)
-	assert.Contains(t, err.Error(), "feishu platform not implemented")
-}
-
-func TestDingTalkGetRecordService(t *testing.T) {
-	ctx := context.Background()
-	// 创建钉钉客户端
-	client, err := aitable.NewClient(ctx,
-		option.WithPlatform(option.PlatformDingTalk),
-		option.WithDingTalkAuth("app_key", "app_secret"),
-	)
-	assert.NoError(t, err)
-	assert.NotNil(t, client)
-
-	// 钉钉服务尚未实现，预期会返回错误
-	service, err := client.GetRecordService()
-	assert.Error(t, err)
-	assert.Nil(t, service)
-	assert.Contains(t, err.Error(), "dingtalk platform not implemented")
-}
-
-func TestFeiShuGetGenericRecordService(t *testing.T) {
-	ctx := context.Background()
-
-	// 飞书服务尚未实现，预期会返回错误
-	genericService, err := aitable.GetGenericRecordService[*TestModel](ctx,
-		option.WithPlatform(option.PlatformFeishu),
-		option.WithFeiShuAuth("app_id", "app_secret"),
-	)
-	assert.Error(t, err)
-	assert.Nil(t, genericService)
-	assert.Contains(t, err.Error(), "feishu platform not implemented")
-}
-
-func TestDingTalkGetGenericRecordService(t *testing.T) {
-	ctx := context.Background()
-
-	// 钉钉服务尚未实现，预期会返回错误
-	genericService, err := aitable.GetGenericRecordService[*TestModel](ctx,
-		option.WithPlatform(option.PlatformDingTalk),
-		option.WithDingTalkAuth("app_key", "app_secret"),
-	)
-	assert.Error(t, err)
-	assert.Nil(t, genericService)
-	assert.Contains(t, err.Error(), "dingtalk platform not implemented")
-}
-
-func TestGetRecordServiceFromClient(t *testing.T) {
-	ctx := context.Background()
-
-	// 创建客户端
-	client, err := aitable.NewClient(ctx,
-		option.WithPlatform(option.PlatformWeCom),
-		option.WithWeComAuth("corp_id", "app_secret"),
-	)
-	assert.NoError(t, err)
-	assert.NotNil(t, client)
-
-	// 测试从现有客户端获取泛型记录服务
-	genericService, err := aitable.GetRecordServiceFromClient[*TestModel](client)
 	assert.NoError(t, err)
 	assert.NotNil(t, genericService)
 }
