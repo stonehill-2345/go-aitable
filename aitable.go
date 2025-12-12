@@ -2,103 +2,102 @@ package aitable
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/api"
 	"github.com/stonehill-2345/go-aitable/core/option"
-	wecomProvider "github.com/stonehill-2345/go-aitable/provider/wecom"
+	"github.com/stonehill-2345/go-aitable/platforms/wecom"
+
+	// 导入平台适配器包，触发init()函数注册平台
+	wecomAdapter "github.com/stonehill-2345/go-aitable/platforms/wecom/adapter"
 )
 
-// Platform 表格服务平台类型
-type Platform string
-
+// 导出核心类型和常量
 const (
-	// PlatformWeCom 企微智能表
-	PlatformWeCom Platform = "wecom"
-	// PlatformFeishu 飞书多维表格
-	PlatformFeishu Platform = "feishu"
-	// PlatformDingTalk 钉钉AI表格
-	PlatformDingTalk Platform = "dingtalk"
+	PlatformWeCom    = core.PlatformWeCom
+	PlatformFeishu   = core.PlatformFeishu
+	PlatformDingTalk = core.PlatformDingTalk
 )
+
+type Platform = core.Platform
+
+type BusinessModel = core.BusinessModel
+
+type TableService = api.TableService
 
 // Client 统一AI表格客户端
 type Client struct {
-	platform Platform
-	config   any
+	client *api.Client
 }
 
 // NewClient 创建统一AI表格客户端
 func NewClient(ctx context.Context, opts ...option.Option) (*Client, error) {
+	// 使用core.NewClient创建客户端
+	coreClient, err := api.NewClient(ctx, opts...)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Client{
+		client: coreClient,
+	}, nil
+}
+
+// GetTableService 获取表格服务实例
+func (c *Client) GetTableService() (TableService, error) {
+	return c.client.GetTableService()
+}
+
+// GetRecordService 获取记录服务实例
+func (c *Client) GetRecordService() (api.RecordService[core.BusinessModel], error) {
+	return c.client.GetRecordService()
+}
+
+// GetGenericRecordService 获取泛型记录服务实例
+func GetGenericRecordService[T core.BusinessModel](ctx context.Context, opts ...option.Option) (api.RecordService[T], error) {
+	// 创建options
 	options := &option.Options{}
 	for _, opt := range opts {
 		opt(options)
 	}
 
-	return &Client{
-		platform: Platform(options.Platform),
-		config:   options.Config,
-	}, nil
-}
-
-// GetTableService 获取表格服务实例
-func (c *Client) GetTableService() (core.TableService, error) {
-	// 根据平台类型创建相应的服务实例
-	switch c.platform {
-	case PlatformWeCom:
-		// 检查配置类型
-		wecomConfig, ok := c.config.(*option.WeComConfig)
-		if !ok {
-			return nil, fmt.Errorf("invalid config type for wecom platform")
-		}
-		// 创建企微客户端
-		wecomClient, err := wecomProvider.NewClient(*wecomConfig)
-		if err != nil {
-			return nil, err
-		}
-		// 创建并返回表格服务
-		return wecomProvider.NewTableService(wecomClient), nil
-	case PlatformFeishu:
-		return nil, fmt.Errorf("feishu platform not implemented yet")
-	case PlatformDingTalk:
-		return nil, fmt.Errorf("dingtalk platform not implemented yet")
-	default:
-		return nil, fmt.Errorf("unsupported platform: %s", c.platform)
-	}
-}
-
-// GetGenericRecordService 获取泛型记录服务实例
-func GetGenericRecordService[T core.BusinessModel](ctx context.Context, opts ...option.Option) (core.RecordService[T], error) {
-	client, err := NewClient(ctx, opts...)
-	if err != nil {
+	// 验证选项有效性
+	if err := options.Validate(); err != nil {
 		return nil, err
 	}
 
-	return GetRecordServiceFromClient[T](client)
-}
+	platform := core.Platform(options.Platform)
 
-// GetRecordServiceFromClient 从现有客户端获取泛型记录服务实例
-// 这是核心功能，允许用户直接使用自定义业务模型
-func GetRecordServiceFromClient[T core.BusinessModel](client *Client) (core.RecordService[T], error) {
-	// 根据平台类型创建相应的服务实例
-	switch client.platform {
+	// 根据平台类型创建对应的泛型记录服务
+	switch platform {
 	case PlatformWeCom:
-		// 检查配置类型
-		wecomConfig, ok := client.config.(*option.WeComConfig)
+		wecomConfig, ok := options.Config.(*option.WeComConfig)
 		if !ok {
-			return nil, fmt.Errorf("invalid config type for wecom platform")
+			return nil, core.NewError(core.ErrCodeInvalidParams, "invalid wecom config")
 		}
+
 		// 创建企微客户端
-		wecomClient, err := wecomProvider.NewClient(*wecomConfig)
+		client, err := wecom.NewClient(*wecomConfig)
 		if err != nil {
 			return nil, err
 		}
-		// 创建并返回泛型记录服务
-		return wecomProvider.NewRecordService[T](wecomClient), nil
-	case PlatformFeishu:
-		return nil, fmt.Errorf("feishu platform not implemented yet")
-	case PlatformDingTalk:
-		return nil, fmt.Errorf("dingtalk platform not implemented yet")
+
+		// 直接创建泛型记录适配器
+		return wecomAdapter.GetGenericRecordAdapter[T](client), nil
 	default:
-		return nil, fmt.Errorf("unsupported platform: %s", client.platform)
+		// 其他平台使用默认方式
+		coreClient, err := api.NewClient(ctx, opts...)
+		if err != nil {
+			return nil, err
+		}
+
+		// 获取原始记录服务
+		originalService, err := coreClient.GetRecordService()
+		if err != nil {
+			return nil, err
+		}
+
+		// 类型断言转换
+		return originalService.(api.RecordService[T]), nil
 	}
 }

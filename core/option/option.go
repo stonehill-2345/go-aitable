@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"time"
+
+	"github.com/stonehill-2345/go-aitable/core"
 )
 
 // LoggerLevel 日志级别类型
@@ -23,19 +25,9 @@ const (
 	LoggerLevelFatal
 )
 
-// Platform 平台类型字符串
-type Platform string
-
-// 平台常量
-const (
-	PlatformWeCom    Platform = "wecom"
-	PlatformFeishu   Platform = "feishu"
-	PlatformDingTalk Platform = "dingtalk"
-)
-
 // Options 泛型客户端选项
 type Options struct {
-	Platform Platform // 平台类型
+	Platform core.Platform // 平台类型
 	Config   Config
 }
 
@@ -63,7 +55,7 @@ type TokenCache interface {
 }
 
 // WithPlatform 设置平台类型
-func WithPlatform(platform Platform) Option {
+func WithPlatform(platform core.Platform) Option {
 	return func(o *Options) {
 		o.Platform = platform
 	}
@@ -74,7 +66,7 @@ func WithWeComAuth(corpID, appSecret string) Option {
 	var config = &WeComConfig{}
 	config.GetDefaultConfig(corpID, appSecret)
 	return func(o *Options) {
-		o.Platform = PlatformWeCom
+		o.Platform = core.PlatformWeCom
 		o.Config = config
 	}
 }
@@ -84,7 +76,7 @@ func WithFeiShuAuth(appID, appSecret string) Option {
 	var config = &FeiShuConfig{}
 	config.GetDefaultConfig(appID, appSecret)
 	return func(o *Options) {
-		o.Platform = PlatformFeishu
+		o.Platform = core.PlatformFeishu
 		o.Config = config
 	}
 }
@@ -94,7 +86,7 @@ func WithDingTalkAuth(appKey, appSecret string) Option {
 	var config = &DingTalkConfig{}
 	config.GetDefaultConfig(appKey, appSecret)
 	return func(o *Options) {
-		o.Platform = PlatformDingTalk
+		o.Platform = core.PlatformDingTalk
 		o.Config = config
 	}
 }
@@ -102,7 +94,7 @@ func WithDingTalkAuth(appKey, appSecret string) Option {
 // WithWeComConfig 设置完整企微配置
 func WithWeComConfig(config *WeComConfig) Option {
 	return func(o *Options) {
-		o.Platform = PlatformWeCom
+		o.Platform = core.PlatformWeCom
 		o.Config = config
 	}
 }
@@ -110,7 +102,7 @@ func WithWeComConfig(config *WeComConfig) Option {
 // WithFeiShuConfig 设置完整飞书配置
 func WithFeiShuConfig(config *FeiShuConfig) Option {
 	return func(o *Options) {
-		o.Platform = PlatformFeishu
+		o.Platform = core.PlatformFeishu
 		o.Config = config
 	}
 }
@@ -118,7 +110,7 @@ func WithFeiShuConfig(config *FeiShuConfig) Option {
 // WithDingTalkConfig 设置完整钉钉配置
 func WithDingTalkConfig(config *DingTalkConfig) Option {
 	return func(o *Options) {
-		o.Platform = PlatformDingTalk
+		o.Platform = core.PlatformDingTalk
 		o.Config = config
 	}
 }
@@ -222,5 +214,55 @@ func WithTokenCache(tokenCache TokenCache) Option {
 			cfg.TokenCache = tokenCache
 			o.Config = cfg
 		}
+	}
+}
+
+// RecordOption 记录操作选项类型
+// type RecordOption func(*RecordOptions)
+
+// RecordOptions 记录操作选项
+type RecordOptions struct {
+	PageSize         int
+	PageNum          int
+	Filter           string
+	ViewID           string
+	ZeroUpdateFields []string // 零值字段更新
+}
+
+// Validate 验证选项的有效性
+func (o *Options) Validate() error {
+	if o.Platform == "" {
+		return core.NewError(core.ErrCodeInvalidParams, "platform required")
+	}
+
+	// 检查配置类型是否与平台匹配
+	switch o.Platform {
+	case core.PlatformWeCom:
+		if _, ok := o.Config.(*WeComConfig); !ok {
+			return core.NewError(core.ErrCodeInvalidParams, "wecom config required for wecom platform")
+		}
+	case core.PlatformFeishu:
+		if _, ok := o.Config.(*FeiShuConfig); !ok {
+			return core.NewError(core.ErrCodeInvalidParams, "feishu config required for feishu platform")
+		}
+	case core.PlatformDingTalk:
+		if _, ok := o.Config.(*DingTalkConfig); !ok {
+			return core.NewError(core.ErrCodeInvalidParams, "dingtalk config required for dingtalk platform")
+		}
+	default:
+		return core.NewError(core.ErrCodeInvalidParams, "unsupported platform")
+	}
+
+	return nil
+}
+
+// ValidateRecordOptions 验证记录操作选项的有效性并设置默认值
+func ValidateRecordOptions(opts *RecordOptions) {
+	// 设置默认值
+	if opts.PageSize <= 0 {
+		opts.PageSize = 50
+	}
+	if opts.PageNum <= 0 {
+		opts.PageNum = 1
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/option"
 )
 
 // ParseTableRecord 适用于V2版本，解析动态结构对比（map[string][]any）
@@ -131,7 +132,7 @@ func ParseTableRecord[T any](values map[string]any) T {
 }
 
 // BuildTableRecord 适用于V2版本，构建动态结构对比（map[string][]any）
-func BuildTableRecord[T any](value T, options ...core.RecordOptions) map[string]any {
+func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[string]any {
 	var zeroUpdateFields []string
 	if len(options) > 0 {
 		for _, op := range options {

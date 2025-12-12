@@ -7,6 +7,7 @@ import (
 
 	"github.com/stonehill-2345/go-aitable"
 	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/api"
 	"github.com/stonehill-2345/go-aitable/core/option"
 )
 
@@ -55,20 +56,22 @@ func (u *UserInfo) IsBusinessModel()      {}
 func WecomAitableExample() {
 	ctx := context.Background()
 
-	// 1. 初始化企微客户端
-	client, err := aitable.NewClient(ctx,
-		option.WithPlatform(option.PlatformWeCom),
+	// 定义通用的选项参数
+	commonOpts := []option.Option{
+		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth("corp_id", "app_secret"),
 		option.WithLoggerLevel(option.LoggerLevelInfo),
-	)
-	if err != nil {
-		fmt.Printf("Failed to create client: %v\n", err)
-		return
 	}
 
 	// 2. 表格服务示例（创建表格）- 可选操作
 	fmt.Println("=== 表格服务示例 ===")
-	// tableService, err := client.GetTableService()
+	// 创建表格服务客户端
+	// tableClient, err := aitable.NewClient(ctx, commonOpts...)
+	// if err != nil {
+	// 	fmt.Printf("Failed to create table client: %v\n", err)
+	// 	return
+	// }
+	// tableService, err := tableClient.GetTableService()
 	// if err != nil {
 	// 	fmt.Printf("Failed to get table service: %v\n", err)
 	// 	return
@@ -100,7 +103,7 @@ func WecomAitableExample() {
 
 	// 3. 泛型记录服务示例（用户信息）
 	fmt.Println("\n=== 泛型记录服务示例 ===")
-	userService, err := aitable.GetRecordServiceFromClient[*UserInfo](client)
+	userService, err := aitable.GetGenericRecordService[*UserInfo](ctx, commonOpts...)
 	if err != nil {
 		fmt.Printf("Failed to get user record service: %v\n", err)
 		return
@@ -119,7 +122,7 @@ func WecomAitableExample() {
 		Remark:    "这是一个测试用户",
 	}
 
-	createReq := &core.CreateRecordsRequest[*UserInfo]{
+	createReq := &api.CreateRecordsRequest[*UserInfo]{
 		DocID:   "your_doc_id",
 		SheetID: "your_sheet_id",
 		Records: []*UserInfo{newUser},
@@ -138,10 +141,10 @@ func WecomAitableExample() {
 
 	// 5. 查询记录示例
 	fmt.Println("\n=== 查询记录示例 ===")
-	getReq := &core.GetRecordsRequest{
+	getReq := &api.GetRecordsRequest{
 		DocID:   "your_doc_id",
 		SheetID: "your_sheet_id",
-		Options: &core.RecordOptions{
+		Options: &option.RecordOptions{
 			PageSize: 10,
 			PageNum:  1,
 		},
@@ -162,13 +165,13 @@ func WecomAitableExample() {
 		newUser.Age = 31
 		newUser.Remark = "更新后的测试用户"
 
-		updateReq := &core.UpdateRecordsRequest[*UserInfo]{
+		updateReq := &api.UpdateRecordsRequest[*UserInfo]{
 			DocID:   "your_doc_id",
 			SheetID: "your_sheet_id",
 			Records: []*UserInfo{newUser},
 		}
 
-		err = userService.UpdateRecords(ctx, updateReq, core.RecordOptions{
+		err = userService.UpdateRecords(ctx, updateReq, option.RecordOptions{
 			ZeroUpdateFields: []string{"备注"},
 		})
 		if err != nil {
@@ -181,7 +184,7 @@ func WecomAitableExample() {
 	// 7. 删除记录示例
 	fmt.Println("\n=== 删除记录示例 ===")
 	if newUser.GetRecordID() != "" {
-		deleteReq := &core.DeleteRecordsRequest{
+		deleteReq := &api.DeleteRecordsRequest{
 			DocID:     "your_doc_id",
 			SheetID:   "your_sheet_id",
 			RecordIDs: []string{newUser.GetRecordID()},
@@ -197,14 +200,14 @@ func WecomAitableExample() {
 
 	// 8. 切换业务结构体：获取商品库存的泛型服务
 	fmt.Println("\n=== 切换业务结构体示例 ===")
-	stockService, err := aitable.GetRecordServiceFromClient[*ProductStock](client)
+	stockService, err := aitable.GetGenericRecordService[*ProductStock](ctx, commonOpts...)
 	if err != nil {
 		fmt.Printf("Failed to get stock service: %v\n", err)
 		return
 	}
 
 	// 商品库存查询示例
-	stockGetReq := &core.GetRecordsRequest{
+	stockGetReq := &api.GetRecordsRequest{
 		DocID:   "your_doc_id",
 		SheetID: "your_sheet_id",
 	}
@@ -217,14 +220,14 @@ func WecomAitableExample() {
 
 	// 9. 会员分佣记录服务示例
 	fmt.Println("\n=== 会员分佣记录示例 ===")
-	commissionService, err := aitable.GetRecordServiceFromClient[*MemberCommission](client)
+	commissionService, err := aitable.GetGenericRecordService[*MemberCommission](ctx, commonOpts...)
 	if err != nil {
 		fmt.Printf("Failed to get commission service: %v\n", err)
 		return
 	}
 
 	// 会员分佣查询示例
-	commissionGetReq := &core.GetRecordsRequest{
+	commissionGetReq := &api.GetRecordsRequest{
 		DocID:   "your_doc_id",
 		SheetID: "your_sheet_id",
 	}

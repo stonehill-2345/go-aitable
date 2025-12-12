@@ -3,66 +3,141 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Go Version](https://img.shields.io/badge/Go-1.22+-blue.svg)](https://golang.org/doc/go1.22)
 
-一个基于 Go 泛型（1.22+）构建的统一 AI 表格 SDK，支持企微智能表、飞书多维表格和钉钉 AI 表格，实现 "一次定义、多平台适配" 的设计目标。
+基于 Go 泛型（1.22+）的统一 AI 表格产品 SDK，支持企微智能表、飞书多维表格和钉钉 AI 表格，实现"一处定义，多平台适配"的设计理念。
 
 ## 核心优势
 
-- **统一 CRUD**：单实现支持所有平台，无平台特定代码重复
-- **易于扩展**：新增业务模型或平台时，无需修改核心逻辑
+- **统一 CRUD**：一套实现支持所有平台，无需重复编写平台特定代码
+- **易于扩展**：无需修改核心逻辑即可添加新的业务模型或平台
 
 ## 功能特性
 
-- **泛型驱动设计**：所有核心接口基于 Go 泛型（1.22+）构建
-- **多提供商支持**：
-  - 企微智能表（实现基本操作）
+- **泛型驱动设计**：所有核心接口均基于 Go 泛型（1.22+）构建
+- **多平台支持**：
+  - 企微智能表（已实现基础操作）
   - 飞书多维表格（未实现）
-  - 钉钉AI表格（未实现）
-- **统一 CRUD 操作**：`RecordService[T]` 接口支持任意业务模型的通用 CRUD
+  - 钉钉 AI 表格（未实现）
+- **统一 CRUD 操作**：所有业务模型共享同一个泛型 RecordService
 - **直接模型映射**：基于标签的业务模型字段映射
-- **高度可扩展**：通过接口实现高度可扩展，如缓存、日志等
+- **可扩展设计**：支持自定义缓存、日志、HTTP 客户端等
 - **并发安全**：所有核心方法支持并发调用
 - **调试友好**：支持调试模式，提供详细日志
-
-## 企微-应用授权
-
-企微智能表的应用授权需要在企微智能表管理后台完成。请参考[企微智能表应用授权文档](https://doc.weixin.qq.com/smartsheet/s3_AIwAIxRYAP0CNl0fWP2hTSV2zoDWH_a?scode=AGEAtQdGAEYb214YmtAIwAIxRYAP0)进行配置。
-
-调用企微相关接口时需要使用企业ID(corpid)和应用secret来获取access_token，cropid获取方式请参考[术语说明-corpid](https://developer.work.weixin.qq.com/document/path/90665#corpid)，secret获取方式请参考[术语说明-secret](https://developer.work.weixin.qq.com/document/path/90665#secret)。
-
-注意：**调用企业微信接口需要在企业微信后台配置可信IP，仅所配IP可调用企业微信接口。**
-
-## 安装
-
-```bash
-go get github.com/stonehill-2345/go-aitable
-```
 
 ## 项目结构
 
 ```
 go-aitable/
-├── aitable.go         # SDK主入口
-├── core/              # 核心接口和类型
+├── aitable.go         # 主 SDK 入口
+├── core/              # 核心接口和类型定义
+│   ├── api.go         # 平台适配器和注册表接口
+│   ├── client.go      # 核心客户端实现
+│   ├── error.go       # 统一错误定义
 │   ├── option/        # 配置选项
-│   ├── record_service.go # 泛型CRUD接口
+│   ├── platform.go    # 平台常量和类型
+│   ├── record_service.go # 泛型 CRUD 接口
 │   ├── table_service.go   # 泛型表格接口
 │   └── types.go       # 核心类型定义
-├── pkg/               # 包级工具
+├── adapter/           # 平台适配器实现
+│   └── wecom/         # 企微智能表适配器
+├── pkg/               # 公共工具包
 │   ├── cache/         # 缓存实现
 │   ├── errors/        # 错误定义
 │   ├── logger/        # 日志工具
 │   └── utils/         # 通用工具
-├── provider/          # 平台特定实现
-│   ├── wecom/         # 企微智能表实现
-│   ├── feishu/        # 飞书多维表格实现
-│   └── dingtalk/      # 钉钉AI表格实现
+├── provider/          # 已废弃，使用 adapter/ 替代
+│   ├── wecom/         # 已废弃，使用 adapter/wecom/ 替代
+│   ├── feishu/        # 飞书多维表格实现（已废弃）
+│   └── dingtalk/      # 钉钉 AI 表格实现（已废弃）
+├── factory/           # 已废弃，使用 core.PlatformRegistry 替代
 ├── examples/          # 使用示例
 ├── test/              # 测试文件
-├── README.md          # 英文README
-├── README_zh.md       # 中文README
+├── README.md          # 英文文档
+├── README_zh.md       # 中文文档
+├── .golangci.yml      # Lint 配置
 ├── go.mod             # 模块定义
-└── go.sum             # 依赖校验和
+└── go.sum             # 依赖校验
 ```
+
+## 架构设计
+
+### 核心设计原则
+
+- **面向接口**：所有组件通过接口通信
+- **适配器模式**：平台特定实现封装在适配器中
+- **注册表模式**：通过中央注册表管理平台适配器
+- **泛型驱动**：核心服务使用泛型确保类型安全和灵活性
+
+### 组件关系
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         用户应用程序                            │
+└─────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                         aitable.Client                         │
+└─────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                         core.Client                            │
+└─────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    core.PlatformRegistry                       │
+└─────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                         core.PlatformAdapter                   │
+└─────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    adapter.wecom.WeComAdapter                  │
+└─────────────────────────────────────────────────────────────────┘
+                                   │
+          ┌────────────────────────┴────────────────────────┐
+          ▼                                                ▼
+┌─────────────────────────┐                   ┌─────────────────────────┐
+│ adapter.wecom.TableAdapter │                   │ adapter.wecom.RecordAdapter │
+└─────────────────────────┘                   └─────────────────────────┘
+```
+
+### 关键组件
+
+- **核心客户端**：主入口点，处理客户端创建和配置
+- **平台注册表**：管理平台适配器，支持动态注册
+- **平台适配器**：封装平台特定逻辑，实现核心接口
+- **服务适配器**：每个平台的表格和记录服务实现
+
+## 迁移指南
+
+### 从 v0.1.0 到 v0.2.0
+
+1. **包结构变化**：
+   - 平台实现从 `provider/` 移动到 `adapter/`
+   - 工厂模式替换为 `core.PlatformRegistry`
+   - 移除了泛型类型别名（Go 限制）
+
+2. **API 变化**：
+   - `GetRecordServiceFromClient` 仍然存在，但内部使用适配器模式
+   - `NewClient` 现在返回 `*aitable.Client` 而不是核心客户端
+   - 必须显式指定泛型类型参数
+
+3. **平台注册**：
+   - 平台现在通过适配器初始化函数自动注册
+   - 无需手动注册平台
+
+4. **错误处理**：
+   - 统一错误类型 `core.Error`，包含标准化错误码
+   - 改进了错误消息和调试信息
+
+5. **配置**：
+   - 配置选项没有变化
+   - 所有现有选项继续工作
 
 ## 快速开始
 
@@ -71,7 +146,7 @@ go-aitable/
 ```go
 import "time"
 
-// Task 任务结构体
+// Task 是表示 AI 表格中任务的业务模型
 type Task struct {
     RecordID    string    `json:"record_id" name:"记录ID" type:"text"`
     TaskName    string    `json:"task_name" name:"任务名称" type:"text"`
@@ -81,13 +156,13 @@ type Task struct {
     UpdateTime  time.Time `json:"update_time" name:"更新时间" type:"date"`
 }
 
-// 实现BusinessModel约束（极简）
-func (t *Task) GetRecordID() string   { return t.RecordID }
+// 实现 BusinessModel 约束（所有业务模型必须实现）
+func (t *Task) GetRecordID() string { return t.RecordID }
 func (t *Task) SetRecordID(id string) { t.RecordID = id }
-func (t *Task) IsBusinessModel()      {} // 空方法，仅用于约束
+func (t *Task) IsBusinessModel() {} // 仅用于约束的空方法
 ```
 
-### 2. 创建客户端并使用RecordService
+### 2. 创建客户端并使用 RecordService
 
 ```go
 import (
@@ -110,8 +185,8 @@ func main() {
         panic(err)
     }
 
-    // 获取泛型记录服务
-    taskService, err := client.GetRecordService[*Task]()
+    // 获取 Task 模型的泛型 RecordService
+    taskService, err := aitable.GetRecordServiceFromClient[*Task](client)
     if err != nil {
         panic(err)
     }
@@ -136,11 +211,11 @@ func main() {
         panic(err)
     }
 
-    fmt.Printf("创建记录成功，记录ID：%v\n", createResp.RecordIDs)
+    fmt.Printf("创建的记录 ID: %v\n", createResp.RecordIDs)
 
     // 更新记录
     newTask.RecordID = createResp.RecordIDs[0]
-    newTask.TaskName = "已更新任务"
+    newTask.TaskName = "更新后的任务"
     newTask.Status = "已完成"
 
     updateReq := &aitable.UpdateRecordsRequest[*Task]{
@@ -170,6 +245,17 @@ func main() {
 }
 ```
 
+### 3. 使用泛型 Record Service 高级用法
+
+```go
+// 直接创建泛型 RecordService
+taskService, err := aitable.GetGenericRecordService[*Task](
+    ctx,
+    option.WithPlatform(option.PlatformWeCom),
+    option.WithWeComAuth("your-corp-id", "your-app-secret"),
+)
+```
+
 ## 业务模型标签
 
 | 标签名称 | 描述                       | 示例                    |
@@ -194,63 +280,73 @@ client, err := aitable.NewClient(
 ### 飞书多维表格
 
 ```go
-// Todo
+// 待实现
 ```
 
-### 钉钉AI表格
+### 钉钉 AI 表格
 
 ```go
-// Todo
+// 待实现
 ```
 
 ## 配置选项
 
-| 选项               | 描述                 | 默认值       |
-| ------------------ | -------------------- | ------------ |
-| `WithPlatform`     | 设置平台类型         | 必填         |
-| `WithWeComAuth`    | 设置企微认证信息     | 必填（企微） |
-| `WithFeiShuAuth`   | 设置飞书认证信息     | 必填（飞书） |
-| `WithDingTalkAuth` | 设置钉钉认证信息     | 必填（钉钉） |
-| `WithDebug`        | 启用调试模式         | false        |
-| `WithTimeout`      | 设置HTTP超时时间     | 15秒         |
-| `WithHTTPClient`   | 设置自定义HTTP客户端 | 默认客户端   |
-| `WithLogger`       | 设置自定义日志器     | 默认日志器   |
-| `WithTokenCache`   | 设置自定义Token缓存  | 内存缓存     |
+| 选项            | 描述         | 默认值 |
+| --------------- | ------------ | ------ |
+| `WithPlatform`  | 设置平台类型 | 必填   |
+| `WithWeComAuth` | 设置企微     |认证    | 企微必填    |
+| `WithFeiShuAuth`   | 设置飞书认证   | 飞书必填   |
+| `WithDingTalkAuth` | 设置钉钉认证 | 钉钉必填 |
+| `WithDebug`        | 启用调试模式           | false                 |
+| `WithTimeout`      | 设置 HTTP 超时         | 15s                   |
+| `WithHTTPClient`   | 设置自定义 HTTP 客户端  | 默认客户端        |
+| `WithLogger`       | 设置自定义日志        | 默认日志        |
+| `WithTokenCache`   | 设置自定义令牌缓存     | 内存缓存          |
 
 ## 使用示例
 
-更详细的示例，请查看 [examples](examples/) 目录：
+更多详细示例，请查看 [examples](examples/) 目录，包括：
 
 - `wecom_aitable.go`：企微智能表使用示例
 
-## 最低Go版本
+## 最低 Go 版本
 
-Go 1.22+，充分利用泛型新特性
+需要 Go 1.22+ 以支持完整泛型功能
 
 ## 许可证
 
-MIT License
+MIT 许可证
 
 ## 贡献
 
-欢迎提交Issue和Pull Request！
+欢迎贡献！请随时提交 Pull Request。
 
 ## 联系方式
 
-如有问题或建议，请在GitHub上打开Issue。
+如果您有任何问题或建议，请在 GitHub 上打开一个 issue。
 
-## 更新日志
+## 变更日志
+
+### v0.2.0
+- 重构架构使用适配器模式
+- 平台实现从 `provider/` 移动到 `adapter/`
+- 用 `core.PlatformRegistry` 替代工厂模式
+- 添加统一错误处理和标准化错误码
+- 改进文档，添加架构和迁移指南
+- 添加 lint 配置，提高代码质量
+- 修复各种 bug 并提高性能
 
 ### v0.1.0
-- 初始版本
-- 企微智能表支持
+- 初始发布
+- 支持企微智能表
 - 基本表格操作
 
 ## 路线图
 
-- [x] 企微智能表泛型支持（基础功能）
+- [x] 企微智能表泛型支持（基本功能）
+- [x] 重构为适配器模式
 - [ ] 飞书多维表格实现
-- [ ] 钉钉AI表格实现
+- [ ] 钉钉 AI 表格实现
 - [ ] 高级表格操作（公式、查找字段等）
 - [ ] 批量操作优化
 - [ ] 更全面的文档和示例

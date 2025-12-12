@@ -1,7 +1,10 @@
-package core
+package api
 
 import (
 	"context"
+
+	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/option"
 )
 
 // GetRecordsRequest 查询记录请求
@@ -11,11 +14,11 @@ type GetRecordsRequest struct {
 	// SheetID 子表ID
 	SheetID string `json:"sheet_id"`
 	// Options 查询选项
-	Options *RecordOptions `json:"options,omitempty"`
+	Options *option.RecordOptions `json:"options,omitempty"`
 }
 
 // GetRecordsResponse 查询记录响应
-type GetRecordsResponse[T BusinessModel] struct {
+type GetRecordsResponse[T core.BusinessModel] struct {
 	// Records 记录列表
 	Records []T `json:"records"`
 	// Total 总记录数
@@ -23,7 +26,7 @@ type GetRecordsResponse[T BusinessModel] struct {
 }
 
 // CreateRecordsRequest 创建记录请求
-type CreateRecordsRequest[T BusinessModel] struct {
+type CreateRecordsRequest[T core.BusinessModel] struct {
 	// DocID 文档ID
 	DocID string `json:"docid"`
 	// SheetID 子表ID
@@ -39,7 +42,7 @@ type CreateRecordsResponse struct {
 }
 
 // UpdateRecordsRequest 更新记录请求
-type UpdateRecordsRequest[T BusinessModel] struct {
+type UpdateRecordsRequest[T core.BusinessModel] struct {
 	// DocID 文档ID
 	DocID string `json:"docid"`
 	// SheetID 子表ID
@@ -71,13 +74,13 @@ type BatchGetByFieldRequest struct {
 }
 
 // BatchGetByFieldResponse 批量按字段查询响应
-type BatchGetByFieldResponse[T BusinessModel] struct {
+type BatchGetByFieldResponse[T core.BusinessModel] struct {
 	// Records 记录列表
 	Records []T `json:"records"`
 }
 
 // RecordService 泛型记录服务接口：T 为业务模型（需实现BusinessModel）
-type RecordService[T BusinessModel] interface {
+type RecordService[T core.BusinessModel] interface {
 	// GetRecords 泛型查询：返回泛型切片、总条数、错误
 	GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRecordsResponse[T], error)
 
@@ -85,20 +88,8 @@ type RecordService[T BusinessModel] interface {
 	CreateRecords(ctx context.Context, req *CreateRecordsRequest[T]) (*CreateRecordsResponse, error)
 
 	// UpdateRecords 泛型更新：支持按ID更新任意业务模型字段
-	UpdateRecords(ctx context.Context, req *UpdateRecordsRequest[T], options ...RecordOptions) error
+	UpdateRecords(ctx context.Context, req *UpdateRecordsRequest[T], options ...option.RecordOptions) error
 
 	// DeleteRecords 泛型删除：支持按业务模型的RecordID删除
 	DeleteRecords(ctx context.Context, req *DeleteRecordsRequest) error
-}
-
-// RecordOption 记录操作选项类型
-// type RecordOption func(*RecordOptions)
-
-// RecordOptions 记录操作选项
-type RecordOptions struct {
-	PageSize         int
-	PageNum          int
-	Filter           string
-	ViewID           string
-	ZeroUpdateFields []string // 零值字段更新
 }

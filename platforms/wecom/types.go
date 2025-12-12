@@ -4,12 +4,6 @@ import (
 	"time"
 )
 
-// 定义自定义类型作为context键，避免键冲突
-type contextKey string
-
-// AccessTokenExpiredKey 用于标识token过期的context键
-const AccessTokenExpiredKey = contextKey("access_token_expired")
-
 // KeyType常量定义
 const (
 	// KeyTypeFieldTitle 使用字段标题作为键类型
@@ -31,13 +25,6 @@ type TokenResponse struct {
 	Code    int    `json:"code"`    // 200 表示OK
 	Message string `json:"message"` // 描述信息
 	Data    string `json:"data"`    // 授权token
-}
-
-type GetAccessTokenResponse struct {
-	ErrorCode    int    `json:"errcode"`
-	ErrorMessage string `json:"errmsg"`
-	AccessToken  string `json:"access_token"`
-	ExpiresIn    int    `json:"expires_in"`
 }
 
 // Sort 排序字段

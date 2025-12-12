@@ -180,7 +180,9 @@ func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRe
 		if response.ErrCode == 42001 && ctx.Value(AccessTokenExpiredKey) == nil {
 			// token失效，重新获取
 			newCtx := context.WithValue(ctx, AccessTokenExpiredKey, 1)
-			c.getAccessToken(newCtx)
+			if _, err := c.getAccessToken(newCtx); err != nil {
+				return nil, err
+			}
 		}
 		return nil, errors.NewAPIError(response.ErrCode, response.ErrMsg)
 	}

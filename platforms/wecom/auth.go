@@ -10,6 +10,17 @@ import (
 	"github.com/stonehill-2345/go-aitable/pkg/errors"
 )
 
+// AccessTokenExpiredKey Token失效标记
+var AccessTokenExpiredKey = struct{}{}
+
+// GetAccessTokenResponse 获取AccessToken响应
+type GetAccessTokenResponse struct {
+	ErrorCode    int    `json:"errcode"`
+	ErrorMessage string `json:"errmsg"`
+	AccessToken  string `json:"access_token"`
+	ExpiresIn    int64  `json:"expires_in"`
+}
+
 // AuthService 鉴权服务
 type AuthService struct {
 	client *Client

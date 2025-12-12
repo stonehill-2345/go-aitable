@@ -1,0 +1,44 @@
+linters-settings:
+  gocyclo:
+    min-complexity: 15
+  revive:
+    severity: error
+  goimports:
+    local-prefixes: github.com/stonehill-2345/go-aitable
+  gocritic:
+    enabled-checks:
+      - appendCombine
+      - commentedOutCode
+      - docStub
+      - evalOrder
+      - importShadow
+      - indexAlloc
+      - initClause
+      - methodExprCall
+      - rangeExprCopy
+      - sloppyReassign
+      - stringXbytes
+      - unlabelStmt
+      - unnecessaryDefer
+      - weakCond
+      - yodaStyleExpr
+
+linters:
+  disable-all: true
+  enable:
+    - gocyclo
+    - revive
+    - gofmt
+    - goimports
+    - gocritic
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - errcheck
+
+run:
+  timeout: 5m
+  tests: true
+  skip-dirs: []
+  skip-files: []

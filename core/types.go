@@ -1,5 +1,17 @@
 package core
 
+// Platform 平台类型
+type Platform string
+
+const (
+	// PlatformWeCom 企微智能表
+	PlatformWeCom Platform = "wecom"
+	// PlatformFeishu 飞书多维表格
+	PlatformFeishu Platform = "feishu"
+	// PlatformDingTalk 钉钉AI表格
+	PlatformDingTalk Platform = "dingtalk"
+)
+
 // FieldType 字段类型
 type FieldType string
 

@@ -1,48 +1,62 @@
-package wecom
+package adapter
 
 import (
 	"context"
 
 	"github.com/stonehill-2345/go-aitable/core"
+	"github.com/stonehill-2345/go-aitable/core/api"
+	"github.com/stonehill-2345/go-aitable/core/option"
+	"github.com/stonehill-2345/go-aitable/platforms/wecom"
 )
 
-// RecordServiceImpl 泛型记录服务实现
-type RecordServiceImpl[T core.BusinessModel] struct {
-	client   *Client
+// RecordAdapter 泛型企微记录服务适配器
+type RecordAdapter[T core.BusinessModel] struct {
+	client   *wecom.Client
 	fieldMap map[string]string
 }
 
-// NewRecordService 创建泛型记录服务实例
-func NewRecordService[T core.BusinessModel](client *Client) core.RecordService[T] {
+// NewRecordAdapter 创建企微记录服务适配器
+func NewRecordAdapter(client *wecom.Client) api.RecordService[core.BusinessModel] {
 	// 默认字段映射
 	fieldMap := make(map[string]string)
 
-	return &RecordServiceImpl[T]{
+	return &RecordAdapter[core.BusinessModel]{
+		client:   client,
+		fieldMap: fieldMap,
+	}
+}
+
+// GetGenericRecordAdapter 创建泛型企微记录服务适配器
+func GetGenericRecordAdapter[T core.BusinessModel](client *wecom.Client) api.RecordService[T] {
+	// 默认字段映射
+	fieldMap := make(map[string]string)
+
+	return &RecordAdapter[T]{
 		client:   client,
 		fieldMap: fieldMap,
 	}
 }
 
 // GetRecords 获取记录列表
-func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *core.GetRecordsRequest) (*core.GetRecordsResponse[T], error) {
+func (a *RecordAdapter[T]) GetRecords(ctx context.Context, req *api.GetRecordsRequest) (*api.GetRecordsResponse[T], error) {
 	// 处理选项
-	options := &core.RecordOptions{}
+	options := &option.RecordOptions{}
 	if req.Options != nil {
 		options = req.Options
 	}
 
 	// 构建企微请求
-	wecomReq := &GetRecordsRequest{
+	wecomReq := &wecom.GetRecordsRequest{
 		DocID:   req.DocID,
 		SheetID: req.SheetID,
 		ViewID:  options.ViewID,
 		Offset:  (options.PageNum - 1) * options.PageSize,
 		Limit:   options.PageSize,
-		Sort:    BuildSorts(new(T)),
+		Sort:    wecom.BuildSorts(new(T)),
 	}
 
 	// 调用企微API
-	resp, err := s.client.GetRecords(ctx, wecomReq)
+	resp, err := a.client.GetRecords(ctx, wecomReq)
 	if err != nil {
 		return nil, err
 	}
@@ -50,18 +64,18 @@ func (s *RecordServiceImpl[T]) GetRecords(ctx context.Context, req *core.GetReco
 	// 转换为业务模型
 	businessRecords := make([]T, 0, len(resp.Records))
 	for _, record := range resp.Records {
-		business := ParseTableRecord[T](record.Values)
+		business := wecom.ParseTableRecord[T](record.Values)
 		businessRecords = append(businessRecords, business)
 	}
 
-	return &core.GetRecordsResponse[T]{
+	return &api.GetRecordsResponse[T]{
 		Records: businessRecords,
 		Total:   int64(resp.Total),
 	}, nil
 }
 
 // CreateRecords 创建记录
-func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *core.CreateRecordsRequest[T]) (*core.CreateRecordsResponse, error) {
+func (a *RecordAdapter[T]) CreateRecords(ctx context.Context, req *api.CreateRecordsRequest[T]) (*api.CreateRecordsResponse, error) {
 	// 转换为企微请求
 	wecomRecords := make([]struct {
 		Values map[string]any `json:"values"`
@@ -70,7 +84,7 @@ func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *core.Crea
 	// 使用 BuildTableRecord 构建动态值
 	for _, businessRecord := range req.Records {
 		// 直接使用业务模型构建动态记录
-		values := BuildTableRecord(businessRecord)
+		values := wecom.BuildTableRecord(businessRecord)
 		wecomRecords = append(wecomRecords, struct {
 			Values map[string]any `json:"values"`
 		}{
@@ -79,14 +93,14 @@ func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *core.Crea
 	}
 
 	// 构建请求
-	wecomReq := &AddRecordsRequest{
+	wecomReq := &wecom.AddRecordsRequest{
 		DocID:   req.DocID,
 		SheetID: req.SheetID,
 		Records: wecomRecords,
 	}
 
 	// 调用企微API
-	resp, err := s.client.AddRecords(ctx, wecomReq)
+	resp, err := a.client.AddRecords(ctx, wecomReq)
 	if err != nil {
 		return nil, err
 	}
@@ -97,24 +111,24 @@ func (s *RecordServiceImpl[T]) CreateRecords(ctx context.Context, req *core.Crea
 		recordIDs = append(recordIDs, record.RecordID)
 	}
 
-	return &core.CreateRecordsResponse{
+	return &api.CreateRecordsResponse{
 		RecordIDs: recordIDs,
 	}, nil
 }
 
 // UpdateRecords 更新记录
-func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *core.UpdateRecordsRequest[T], options ...core.RecordOptions) error {
+func (a *RecordAdapter[T]) UpdateRecords(ctx context.Context, req *api.UpdateRecordsRequest[T], options ...option.RecordOptions) error {
 	// 转换为企微请求
 	wecomRecords := make([]struct {
 		RecordID string         `json:"record_id"`
 		Values   map[string]any `json:"values"`
 	}, 0, len(req.Records))
 
-	// 使用 CompareTableRecord 构建动态更新值
+	// 使用 BuildTableRecord 构建动态更新值
 	for _, businessRecord := range req.Records {
 		// 获取记录ID
 		recordID := businessRecord.GetRecordID()
-		values := BuildTableRecord(businessRecord, options...)
+		values := wecom.BuildTableRecord(businessRecord, options...)
 		wecomRecords = append(wecomRecords, struct {
 			RecordID string         `json:"record_id"`
 			Values   map[string]any `json:"values"`
@@ -125,43 +139,30 @@ func (s *RecordServiceImpl[T]) UpdateRecords(ctx context.Context, req *core.Upda
 	}
 
 	// 构建请求
-	wecomReq := &UpdateRecordsRequest{
+	wecomReq := &wecom.UpdateRecordsRequest{
 		DocID:   req.DocID,
 		SheetID: req.SheetID,
 		Records: wecomRecords,
 	}
 
 	// 调用企微API
-	_, err := s.client.UpdateRecords(ctx, wecomReq)
+	_, err := a.client.UpdateRecords(ctx, wecomReq)
 	return err
 }
 
 // DeleteRecords 删除记录
-func (s *RecordServiceImpl[T]) DeleteRecords(ctx context.Context, req *core.DeleteRecordsRequest) error {
+func (a *RecordAdapter[T]) DeleteRecords(ctx context.Context, req *api.DeleteRecordsRequest) error {
 	// 提取记录ID
 	recordIDs := req.RecordIDs
 
 	// 构建请求
-	wecomReq := &DeleteRecordsRequest{
+	wecomReq := &wecom.DeleteRecordsRequest{
 		DocID:     req.DocID,
 		SheetID:   req.SheetID,
 		RecordIDs: recordIDs,
 	}
 
 	// 调用企微API
-	_, err := s.client.DeleteRecords(ctx, wecomReq)
+	_, err := a.client.DeleteRecords(ctx, wecomReq)
 	return err
 }
-
-// GetRecordID 获取记录ID
-func (r WeComRecord) GetRecordID() string {
-	return r.RecordID
-}
-
-// SetRecordID 设置记录ID
-func (r WeComRecord) SetRecordID(id string) {
-	r.RecordID = id
-}
-
-// IsBusinessModel 空方法，仅用于约束
-func (r WeComRecord) IsBusinessModel() {}
