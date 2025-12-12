@@ -95,9 +95,13 @@ flowchart TD
 
 ## 快速开始
 
+### 1、安装 SDK
 
+```sh
+go get github.com/stonehill-2345/go-aitable
+```
 
-### 1. 定义业务模型
+### 2. 定义业务模型
 
 ```go
 import "time"
@@ -121,7 +125,7 @@ func (t *Task) SetRecordID(id string) { t.RecordID = id }
 func (t *Task) IsBusinessModel() {} // 仅用于约束的空方法
 ```
 
-### 2. 创建客户端并使用 RecordService
+### 3. 创建客户端并使用 RecordService
 
 ```go
 import (
@@ -234,7 +238,7 @@ func main() {
 }
 ```
 
-### 3. 切换不同业务模型
+### 4. 切换不同业务模型
 
 ```go
 // 获取 Product 模型的泛型 RecordService

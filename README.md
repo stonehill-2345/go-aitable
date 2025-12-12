@@ -118,35 +118,15 @@ flowchart TD
 - **Platform Clients**: Specific client implementations for each platform
 - **Platform Services**: Platform-specific table and record operations
 
-## Migration Guide
-
-### From v0.1.0 to v0.2.0
-
-1. **Package Structure Changes**:
-   - Platform implementations moved from `provider/` to `adapter/`
-   - Factory pattern replaced with `core.PlatformRegistry`
-   - Generic type aliases removed due to Go restrictions
-
-2. **API Changes**:
-   - `GetRecordServiceFromClient` remains but uses adapter pattern internally
-   - `NewClient` now returns `*aitable.Client` instead of core client
-   - Generic type parameters must be explicitly specified
-
-3. **Platform Registration**:
-   - Platforms are now auto-registered through adapter init functions
-   - No need to manually register platforms
-
-4. **Error Handling**:
-   - Unified error type `core.Error` with standardized error codes
-   - Improved error messages and debugging information
-
-5. **Configuration**:
-   - No changes to configuration options
-   - All existing options continue to work
-
 ## Quick Start
 
-### 1. Define Your Business Model
+### 1. Install SDK
+
+```sh
+go get github.com/stonehill-2345/go-aitable
+```
+
+### 2. Define Your Business Model
 
 ```go
 import (
@@ -173,7 +153,7 @@ func (t *Task) SetRecordID(id string) { t.RecordID = id }
 func (t *Task) IsBusinessModel() {} // Empty method for constraint only
 ```
 
-### 2. Create Client and Use RecordService
+### 3. Create Client and Use RecordService
 
 ```go
 import (
@@ -286,7 +266,7 @@ func main() {
 }
 ```
 
-### 3. Switch Between Business Models
+### 4. Switch Between Business Models
 
 ```go
 // Get RecordService for Product model
