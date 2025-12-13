@@ -7,11 +7,11 @@ import (
 	"github.com/stonehill-2345/go-aitable/core/api"
 	"github.com/stonehill-2345/go-aitable/core/option"
 	"github.com/stonehill-2345/go-aitable/platforms/wecom"
+	wecomAdapter "github.com/stonehill-2345/go-aitable/platforms/wecom/adapter"
 
 	// 导入平台适配器包，触发init()函数注册平台
 	_ "github.com/stonehill-2345/go-aitable/platforms/dingtalk/adapter"
 	_ "github.com/stonehill-2345/go-aitable/platforms/feishu/adapter"
-	wecomAdapter "github.com/stonehill-2345/go-aitable/platforms/wecom/adapter"
 )
 
 // 导出核心类型和常量
@@ -55,8 +55,8 @@ func (c *Client) GetRecordService() (api.RecordService[core.BusinessModel], erro
 	return c.client.GetRecordService()
 }
 
-// GetGenericRecordService 获取泛型记录服务实例
-func GetGenericRecordService[T core.BusinessModel](ctx context.Context, opts ...option.Option) (api.RecordService[T], error) {
+// GetRecordService 获取泛型记录服务实例
+func GetRecordService[T core.BusinessModel](ctx context.Context, opts ...option.Option) (api.RecordService[T], error) {
 	// 创建options
 	options := &option.Options{}
 	for _, opt := range opts {
@@ -102,4 +102,28 @@ func GetGenericRecordService[T core.BusinessModel](ctx context.Context, opts ...
 		// 类型断言转换
 		return originalService.(api.RecordService[T]), nil
 	}
+}
+
+// GetRecordServiceFromClient 从客户端获取泛型记录服务实例
+func GetRecordServiceFromClient[T core.BusinessModel](client *Client) (api.RecordService[T], error) {
+	// 获取原始记录服务
+	originalService, err := client.client.GetRecordService()
+	if err != nil {
+		return nil, err
+	}
+
+	// 企微平台特殊处理
+	if client.client.GetPlatform() == PlatformWeCom {
+		// 获取企微客户端配置
+		adapter, ok := client.client.GetAdapter().(*wecomAdapter.WeComAdapter)
+		if !ok {
+			return nil, core.NewError(core.ErrCodeInvalidParams, "invalid wecom adapter")
+		}
+
+		// 使用企微客户端直接创建泛型记录适配器
+		return wecomAdapter.GetGenericRecordAdapter[T](adapter.GetClient()), nil
+	}
+
+	// 其他平台使用类型断言转换
+	return originalService.(api.RecordService[T]), nil
 }

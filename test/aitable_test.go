@@ -97,7 +97,7 @@ func TestGetGenericRecordService(t *testing.T) {
 	ctx := context.Background()
 
 	// 测试获取泛型记录服务
-	genericService, err := aitable.GetGenericRecordService[*TestModel](ctx,
+	genericService, err := aitable.GetRecordService[*TestModel](ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth("corp_id", "app_secret"),
 	)
@@ -176,7 +176,7 @@ func TestWecomGetTable(t *testing.T) {
 func TestWecomCreateRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端并获取泛型记录服务，使用TestModel类型
-	service, err := aitable.GetGenericRecordService[*TestModel](ctx,
+	service, err := aitable.GetRecordService[*TestModel](ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth("corpID", "secret"),
 		option.WithTokenCache(&RedisTokenCache{
@@ -218,7 +218,7 @@ func TestWecomCreateRecords(t *testing.T) {
 func TestWecomGetRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端并获取泛型记录服务，使用TestModel类型
-	service, err := aitable.GetGenericRecordService[*TestModel](ctx,
+	service, err := aitable.GetRecordService[*TestModel](ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth("corpID", "secretKey"),
 		option.WithTokenCache(&RedisTokenCache{
@@ -251,7 +251,7 @@ func TestWecomGetRecords(t *testing.T) {
 func TestWecomUpdateRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端并获取泛型记录服务，使用TestModel类型
-	service, err := aitable.GetGenericRecordService[*TestModel](ctx,
+	service, err := aitable.GetRecordService[*TestModel](ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth("corpID", "secretKey"),
 		option.WithTokenCache(&RedisTokenCache{
@@ -292,7 +292,7 @@ func TestWecomUpdateRecords(t *testing.T) {
 func TestWecomDeleteRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端并获取泛型记录服务，使用TestModel类型
-	service, err := aitable.GetGenericRecordService[*TestModel](ctx,
+	service, err := aitable.GetRecordService[*TestModel](ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth("corpID", "secretKey"),
 		option.WithTokenCache(&RedisTokenCache{

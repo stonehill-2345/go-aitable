@@ -103,7 +103,7 @@ func WecomAitableExample() {
 
 	// 3. 泛型记录服务示例（用户信息）
 	fmt.Println("\n=== 泛型记录服务示例 ===")
-	userService, err := aitable.GetGenericRecordService[*UserInfo](ctx, commonOpts...)
+	userService, err := aitable.GetRecordService[*UserInfo](ctx, commonOpts...)
 	if err != nil {
 		fmt.Printf("Failed to get user record service: %v\n", err)
 		return
@@ -200,7 +200,7 @@ func WecomAitableExample() {
 
 	// 8. 切换业务结构体：获取商品库存的泛型服务
 	fmt.Println("\n=== 切换业务结构体示例 ===")
-	stockService, err := aitable.GetGenericRecordService[*ProductStock](ctx, commonOpts...)
+	stockService, err := aitable.GetRecordService[*ProductStock](ctx, commonOpts...)
 	if err != nil {
 		fmt.Printf("Failed to get stock service: %v\n", err)
 		return
@@ -220,7 +220,7 @@ func WecomAitableExample() {
 
 	// 9. 会员分佣记录服务示例
 	fmt.Println("\n=== 会员分佣记录示例 ===")
-	commissionService, err := aitable.GetGenericRecordService[*MemberCommission](ctx, commonOpts...)
+	commissionService, err := aitable.GetRecordService[*MemberCommission](ctx, commonOpts...)
 	if err != nil {
 		fmt.Printf("Failed to get commission service: %v\n", err)
 		return

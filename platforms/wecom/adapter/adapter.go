@@ -45,3 +45,8 @@ func (a *WeComAdapter) GetTableService() (api.TableService, error) {
 func (a *WeComAdapter) GetRecordService() (api.RecordService[core.BusinessModel], error) {
 	return NewRecordAdapter(a.client), nil
 }
+
+// GetClient 获取企微客户端实例
+func (a *WeComAdapter) GetClient() *wecom.Client {
+	return a.client
+}

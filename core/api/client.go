@@ -52,6 +52,16 @@ func (c *Client) GetRecordService() (RecordService[core.BusinessModel], error) {
 	return c.adapter.GetRecordService()
 }
 
+// GetPlatform 获取客户端使用的平台
+func (c *Client) GetPlatform() core.Platform {
+	return c.platform
+}
+
+// GetAdapter 获取客户端使用的适配器
+func (c *Client) GetAdapter() PlatformAdapter {
+	return c.adapter
+}
+
 // 全局平台注册表
 var platformRegistry = NewPlatformRegistry()
 
