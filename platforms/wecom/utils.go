@@ -165,7 +165,12 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 		sync := sf.Tag.Get("sync")
 		isUpdateField := false
 		if len(updateFields) > 0 {
-			isUpdateField = slices.Contains(updateFields, fieldName)
+			if slices.Contains(updateFields, fieldName) {
+				isUpdateField = true
+			} else {
+				continue
+			}
+
 		}
 		// name和cellType不能为空
 		if fieldName == "" || cellType == "" {
