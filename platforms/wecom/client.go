@@ -130,13 +130,13 @@ func (c *Client) doRequest(ctx context.Context, method, url string, body interfa
 
 	// 检查HTTP状态码
 	if resp.StatusCode != http.StatusOK {
-		c.logger.Errorf("API returned non-200 status code, status_code: %d\n, method: %s\n, url: %s\n, request: %s\n, response: %s", resp.StatusCode, method, url, string(reqBody), string(respBody))
+		c.logger.Errorf("API returned non-200 status code, status_code: %d,\nmethod: %s,\nurl: %s,\nrequest: %s,\nresponse: %s", resp.StatusCode, method, url, string(reqBody), string(respBody))
 		return nil, errors.NewAPIError(resp.StatusCode, string(respBody))
 	}
 
 	// 调试日志
 	if c.config.Debug {
-		c.logger.Debugf("API Request ok, status_code: %d\n, method: %s\n, url: %s\n, request: %s\n, response: %s", resp.StatusCode, method, url, string(reqBody), string(respBody))
+		c.logger.Debugf("API Request ok, status_code: %d,\nmethod: %s,\nurl: %s,\nrequest: %s,\nresponse: %s", resp.StatusCode, method, url, string(reqBody), string(respBody))
 	}
 
 	return respBody, nil
