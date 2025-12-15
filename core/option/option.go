@@ -138,12 +138,15 @@ func WithDebug(debug bool) Option {
 		switch cfg := o.Config.(type) {
 		case *WeComConfig:
 			cfg.Debug = debug
+			cfg.LoggerLevel = LoggerLevelDebug
 			o.Config = cfg
 		case *FeiShuConfig:
 			cfg.Debug = debug
+			cfg.LoggerLevel = LoggerLevelDebug
 			o.Config = cfg
 		case *DingTalkConfig:
 			cfg.Debug = debug
+			cfg.LoggerLevel = LoggerLevelDebug
 			o.Config = cfg
 		}
 	}
