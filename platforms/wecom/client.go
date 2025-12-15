@@ -130,21 +130,13 @@ func (c *Client) doRequest(ctx context.Context, method, url string, body interfa
 
 	// 检查HTTP状态码
 	if resp.StatusCode != http.StatusOK {
-		c.logger.Errorf("API returned non-200 status code",
-			"status_code", resp.StatusCode,
-			"url", url,
-			"response", string(respBody))
+		c.logger.Errorf("API returned non-200 status code, method: %s, status_code: %d , url: %s, request: %s, response: %s", method, resp.StatusCode, url, string(reqBody), string(respBody))
 		return nil, errors.NewAPIError(resp.StatusCode, string(respBody))
 	}
 
 	// 调试日志
 	if c.config.Debug {
-		c.logger.Debugf("API Request",
-			"method", method,
-			"url", url,
-			"request", string(reqBody),
-			"response", string(respBody),
-		)
+		c.logger.Debugf("API Request, method: %s, url: %s, request: %s, response: %s", method, url, string(reqBody), string(respBody))
 	}
 
 	return respBody, nil
@@ -156,17 +148,15 @@ func (c *Client) GetRecords(ctx context.Context, req *GetRecordsRequest) (*GetRe
 	if err != nil {
 		return nil, err
 	}
-
 	// 构建请求URL
 	urlStr := fmt.Sprintf("%s/cgi-bin/wedoc/smartsheet/get_records?access_token=%s", c.config.QiWeiDomain, accessToken)
-	c.logger.Infof("GetRecords req: %v", req)
+
 	// 发送请求
 	respBody, err := c.doRequest(ctx, http.MethodPost, urlStr, req)
 	if err != nil {
 		c.logger.Errorf("GetRecords CallApi err", "err", err)
 		return nil, err
 	}
-
 	// 解析响应
 	var response GetRecordsResponse
 	if err := c.jsoniterConfig.Unmarshal(respBody, &response); err != nil {
@@ -207,7 +197,6 @@ func (c *Client) AddRecords(ctx context.Context, req *AddRecordsRequest) (*AddRe
 	for i := range req.Records {
 		c.UploadAndReplaceImageURL(ctx, req.DocID, req.Records[i].Values)
 	}
-	c.logger.Infof("AddRecords req: %v", req)
 
 	// 构建请求URL
 	urlStr := fmt.Sprintf("%s/cgi-bin/wedoc/smartsheet/add_records?access_token=%s", c.config.QiWeiDomain, accessToken)

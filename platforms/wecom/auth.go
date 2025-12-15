@@ -44,7 +44,7 @@ func (s *AuthService) GetAccessToken(ctx context.Context) (string, error) {
 		// 尝试从缓存获取
 		token, err := s.cache.Get(ctx, cacheKey)
 		if err == nil && token != "" {
-			s.client.logger.Infof("get accessToken from cache success, cacheKey: %s, token: %s", cacheKey, token)
+			s.client.logger.Debugf("get accessToken from cache success, cacheKey: %s, token: %s", cacheKey, token)
 			return token, nil
 		}
 	}
@@ -74,9 +74,9 @@ func (s *AuthService) GetAccessToken(ctx context.Context) (string, error) {
 
 	// 缓存token
 	if err := s.cache.Set(ctx, cacheKey, response.AccessToken, time.Duration(response.ExpiresIn)*time.Second); err != nil {
-		s.client.logger.Warnf("Cache token failed", "err", err)
+		s.client.logger.Errorf("Cache token failed", "err", err)
 	} else {
-		s.client.logger.Infof("Cache token success, cacheKey: %s, expiresIn: %d", cacheKey, response.ExpiresIn)
+		s.client.logger.Debugf("Cache token success, cacheKey: %s, expiresIn: %d", cacheKey, response.ExpiresIn)
 	}
 
 	return response.AccessToken, nil
