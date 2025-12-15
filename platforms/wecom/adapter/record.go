@@ -65,6 +65,8 @@ func (a *RecordAdapter[T]) GetRecords(ctx context.Context, req *api.GetRecordsRe
 	businessRecords := make([]T, 0, len(resp.Records))
 	for _, record := range resp.Records {
 		business := wecom.ParseTableRecord[T](record.Values)
+		// 设置记录ID
+		business.SetRecordID(record.RecordID)
 		businessRecords = append(businessRecords, business)
 	}
 

@@ -222,11 +222,11 @@ func WithTokenCache(tokenCache TokenCache) Option {
 
 // RecordOptions 记录操作选项
 type RecordOptions struct {
-	PageSize         int
-	PageNum          int
-	Filter           string
-	ViewID           string
-	ZeroUpdateFields []string // 零值字段更新
+	PageSize     int
+	PageNum      int
+	Filter       string
+	ViewID       string
+	UpdateFields []string // 更新字段（零值也更新，否则更新所有字段，零值不更新）
 }
 
 // Validate 验证选项的有效性

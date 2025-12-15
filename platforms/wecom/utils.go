@@ -133,11 +133,11 @@ func ParseTableRecord[T any](values map[string]any) T {
 
 // BuildTableRecord 适用于V2版本，构建动态结构对比（map[string][]any）
 func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[string]any {
-	var zeroUpdateFields []string
+	var updateFields []string
 	if len(options) > 0 {
 		for _, op := range options {
-			if len(op.ZeroUpdateFields) > 0 {
-				zeroUpdateFields = append(zeroUpdateFields, op.ZeroUpdateFields...)
+			if len(op.UpdateFields) > 0 {
+				updateFields = append(updateFields, op.UpdateFields...)
 			}
 		}
 	}
@@ -163,7 +163,10 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 		cellType := sf.Tag.Get("type")
 		fieldName := sf.Tag.Get("name")
 		sync := sf.Tag.Get("sync")
-		isZeroUpdateField := slices.Contains(zeroUpdateFields, fieldName)
+		isUpdateField := false
+		if len(updateFields) > 0 {
+			isUpdateField = slices.Contains(updateFields, fieldName)
+		}
 		// name和cellType不能为空
 		if fieldName == "" || cellType == "" {
 			continue
@@ -186,7 +189,7 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 				strSlice := fv.Interface().([]string)
 				textValues := make([]CellTextValue, 0, len(strSlice))
 				for _, s := range strSlice {
-					if s == "" && !isZeroUpdateField { // 空字符串不做处理
+					if s == "" && !isUpdateField { // 空字符串不做处理
 						continue
 					}
 					textValues = append(textValues, CellTextValue{Text: s, Type: "text"})
@@ -194,7 +197,7 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 				if len(textValues) > 0 { // 空切片不做处理
 					result[fieldName] = textValues
 				}
-			} else if fv.Kind() == reflect.String && (fv.String() != "" || isZeroUpdateField) { // 零值空字符串不做处理
+			} else if fv.Kind() == reflect.String && (fv.String() != "" || isUpdateField) { // 零值空字符串不做处理
 				result[fieldName] = []CellTextValue{{Text: fv.String(), Type: "text"}}
 			}
 		case "number":
@@ -203,14 +206,14 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 			}
 		case "date": // 智能表的数据日期，string(以毫秒为单位的unix时间戳)
 			if tm, ok := toTime(fv); ok {
-				if tm.IsZero() && !isZeroUpdateField { // 零值时间不做处理
+				if tm.IsZero() && !isUpdateField { // 零值时间不做处理
 					continue
 				}
 				result[fieldName] = strconv.FormatInt(tm.UnixMilli(), 10)
 			}
 		case "url": // 兼容链接操作：若传入string类型，则转换为[]CellTextValue
 			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "CellTextValue" {
-				if fv.Len() == 0 && !isZeroUpdateField { // 空切片不做处理
+				if fv.Len() == 0 && !isUpdateField { // 空切片不做处理
 					continue
 				}
 				result[fieldName] = fv.Interface()
@@ -218,30 +221,30 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 				strSlice := fv.Interface().([]string)
 				textValues := make([]CellTextValue, 0, len(strSlice))
 				for _, s := range strSlice {
-					if s == "" && !isZeroUpdateField { // 空字符串不做处理
+					if s == "" && !isUpdateField { // 空字符串不做处理
 						continue
 					}
 					textValues = append(textValues, CellTextValue{Text: s, Type: "url", Link: s})
 				}
 				result[fieldName] = textValues
 			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(CellTextValue{}) {
-				if fv.Interface().(CellTextValue).Text == "" && !isZeroUpdateField { // 零值空字符串不做处理
+				if fv.Interface().(CellTextValue).Text == "" && !isUpdateField { // 零值空字符串不做处理
 					continue
 				}
 				result[fieldName] = []CellTextValue{fv.Interface().(CellTextValue)}
-			} else if fv.Kind() == reflect.String && (fv.String() != "" || isZeroUpdateField) { // 零值空字符串不做处理
+			} else if fv.Kind() == reflect.String && (fv.String() != "" || isUpdateField) { // 零值空字符串不做处理
 				result[fieldName] = []CellTextValue{{Text: fv.String(), Type: "url", Link: fv.String()}}
 			}
 		case "image":
 			// 兼容图片操作：若传入string类型，则转换为[]CellImageValue
 			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "CellImageValue" {
-				if fv.Len() == 0 && !isZeroUpdateField { // 空切片不做处理
+				if fv.Len() == 0 && !isUpdateField { // 空切片不做处理
 					continue
 				}
 				result[fieldName] = fv.Interface()
 			} else if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
 				// 支持core.ImageValue切片类型
-				if fv.Len() == 0 && !isZeroUpdateField { // 空切片不做处理
+				if fv.Len() == 0 && !isUpdateField { // 空切片不做处理
 					continue
 				}
 				// 转换为[]CellImageValue
@@ -273,7 +276,7 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 					result[fieldName] = imageValues
 				}
 			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(CellImageValue{}) {
-				if fv.Interface().(CellImageValue).ImageUrl == "" && !isZeroUpdateField { // 零值空字符串不做处理
+				if fv.Interface().(CellImageValue).ImageUrl == "" && !isUpdateField { // 零值空字符串不做处理
 					continue
 				}
 				result[fieldName] = []CellImageValue{fv.Interface().(CellImageValue)}
@@ -300,7 +303,7 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 					}
 					result[fieldName] = []CellImageValue{cellImage}
 				}
-			} else if fv.Kind() == reflect.String && (fv.String() != "" || isZeroUpdateField) { // 零值空字符串不做处理
+			} else if fv.Kind() == reflect.String && (fv.String() != "" || isUpdateField) { // 零值空字符串不做处理
 				result[fieldName] = []CellImageValue{{ImageUrl: fv.String()}}
 			}
 		default:

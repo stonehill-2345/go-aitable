@@ -172,7 +172,7 @@ func WecomAitableExample() {
 		}
 
 		err = userService.UpdateRecords(ctx, updateReq, option.RecordOptions{
-			ZeroUpdateFields: []string{"备注"},
+			UpdateFields: []string{"备注"},
 		})
 		if err != nil {
 			fmt.Printf("Failed to update user: %v\n", err)

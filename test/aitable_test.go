@@ -283,7 +283,7 @@ func TestWecomUpdateRecords(t *testing.T) {
 		SheetID: "q979lj",
 		Records: []*TestModel{testRecord},
 	}, option.RecordOptions{
-		ZeroUpdateFields: []string{"备注"},
+		UpdateFields: []string{"备注"},
 	})
 	assert.NoError(t, err)
 	assert.NotNil(t, testRecord)
