@@ -8,6 +8,18 @@ import (
 	"github.com/stonehill-2345/go-aitable/core"
 )
 
+// DefaultHTTPClient 全局默认HTTP客户端，配置了连接池参数
+var DefaultHTTPClient = &http.Client{
+	Timeout: 15 * time.Second,
+	Transport: &http.Transport{
+		MaxIdleConns:        100,
+		MaxConnsPerHost:     20,
+		MaxIdleConnsPerHost: 10,
+		IdleConnTimeout:     90 * time.Second,
+		TLSHandshakeTimeout: 10 * time.Second,
+	},
+}
+
 // LoggerLevel 日志级别类型
 type LoggerLevel int
 

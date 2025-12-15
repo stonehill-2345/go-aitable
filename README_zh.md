@@ -1,6 +1,6 @@
 # go-aitable
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Go Version](https://img.shields.io/badge/Go-1.22+-blue.svg)](https://golang.org/doc/go1.22)
 
 基于 Go 泛型（1.22+）的统一 AI 表格产品 SDK，支持企微智能表、飞书多维表格和钉钉 AI 表格，实现"一处定义，多平台适配"的设计理念。
@@ -41,7 +41,7 @@ go-aitable/
 │   ├── dingtalk/      # 钉钉 AI 表格实现
 │   ├── feishu/        # 飞书多维表格实现
 │   └── wecom/         # 企微智能表实现
-├── pkg/               # 公共工具包
+├── internal/          # 内部工具
 │   ├── cache/         # 缓存实现
 │   ├── errors/        # 错误定义
 │   ├── logger/        # 日志工具
@@ -149,12 +149,8 @@ func main() {
         panic(err)
     }
 
-    // 使用 GetGenericRecordService 获取 Task 模型的泛型 RecordService
-    taskService, err := aitable.GetGenericRecordService[*Task](
-        ctx,
-        option.WithPlatform(option.PlatformWeCom),
-        option.WithWeComAuth("your-corp-id", "your-app-secret"),
-    )
+    // 使用 GetRecordService 获取 Task 模型的泛型 RecordService
+    taskService, err := aitable.GetRecordService[*Task](client)
     if err != nil {
         panic(err)
     }
@@ -242,11 +238,7 @@ func main() {
 
 ```go
 // 获取 Product 模型的泛型 RecordService
-productService, err := aitable.GetGenericRecordService[*Product](
-    ctx,
-    option.WithPlatform(option.PlatformWeCom),
-    option.WithWeComAuth("your-corp-id", "your-app-secret"),
-)
+productService, err := aitable.GetRecordService[*Product](client)
 if err != nil {
     panic(err)
 }
@@ -369,7 +361,29 @@ SDK 提供了各种配置选项来自定义其行为。以下是每个选项的�
 | `NeedTotal`        | 是否返回总记录数               | true     |
 | `Fields`           | 结果中包含的特定字段           | 所有字段 |
 
+## 测试
 
+### 环境变量
+
+测试文件使用环境变量进行配置。在项目根目录创建 `.env` 文件，内容如下：
+
+```
+# 企微配置
+WECOM_CORP_ID=your_wecom_corp_id
+WECOM_SECRET_KEY=your_wecom_secret_key
+WECOM_APP_SECRET=your_wecom_app_secret
+
+# 文档和表格配置
+WECOM_DOC_ID=your_wecom_doc_id
+WECOM_SHEET_ID=your_wecom_sheet_id
+WECOM_TEST_RECORD_ID=your_wecom_test_record_id
+
+# Redis配置
+REDIS_ADDR=localhost:6379
+REDIS_PASSWORD=your_redis_password
+```
+
+项目提供了 `.env.example` 示例文件供参考。
 
 ## 最低 Go 版本
 

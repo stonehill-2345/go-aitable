@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/stonehill-2345/go-aitable/core/option"
-	"github.com/stonehill-2345/go-aitable/pkg/errors"
+	"github.com/stonehill-2345/go-aitable/internal/errors"
 )
 
 // AccessTokenExpiredKey Token失效标记

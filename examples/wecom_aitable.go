@@ -63,15 +63,19 @@ func WecomAitableExample() {
 		option.WithLoggerLevel(option.LoggerLevelInfo),
 	}
 
+	// 1. 创建客户端示例
+	fmt.Println("=== 创建客户端示例 ===")
+	client, err := aitable.NewClient(ctx, commonOpts...)
+	if err != nil {
+		fmt.Printf("Failed to create client: %v\n", err)
+		return
+	}
+	fmt.Println("Created client successfully")
+
 	// 2. 表格服务示例（创建表格）- 可选操作
-	fmt.Println("=== 表格服务示例 ===")
+	fmt.Println("\n=== 表格服务示例 ===")
 	// 创建表格服务客户端
-	// tableClient, err := aitable.NewClient(ctx, commonOpts...)
-	// if err != nil {
-	// 	fmt.Printf("Failed to create table client: %v\n", err)
-	// 	return
-	// }
-	// tableService, err := tableClient.GetTableService()
+	// tableService, err := client.GetTableService()
 	// if err != nil {
 	// 	fmt.Printf("Failed to get table service: %v\n", err)
 	// 	return
@@ -103,7 +107,7 @@ func WecomAitableExample() {
 
 	// 3. 泛型记录服务示例（用户信息）
 	fmt.Println("\n=== 泛型记录服务示例 ===")
-	userService, err := aitable.GetRecordService[*UserInfo](ctx, commonOpts...)
+	userService, err := aitable.GetRecordService[*UserInfo](client)
 	if err != nil {
 		fmt.Printf("Failed to get user record service: %v\n", err)
 		return
@@ -200,7 +204,7 @@ func WecomAitableExample() {
 
 	// 8. 切换业务结构体：获取商品库存的泛型服务
 	fmt.Println("\n=== 切换业务结构体示例 ===")
-	stockService, err := aitable.GetRecordService[*ProductStock](ctx, commonOpts...)
+	stockService, err := aitable.GetRecordService[*ProductStock](client)
 	if err != nil {
 		fmt.Printf("Failed to get stock service: %v\n", err)
 		return
@@ -220,7 +224,7 @@ func WecomAitableExample() {
 
 	// 9. 会员分佣记录服务示例
 	fmt.Println("\n=== 会员分佣记录示例 ===")
-	commissionService, err := aitable.GetRecordService[*MemberCommission](ctx, commonOpts...)
+	commissionService, err := aitable.GetRecordService[*MemberCommission](client)
 	if err != nil {
 		fmt.Printf("Failed to get commission service: %v\n", err)
 		return

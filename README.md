@@ -1,6 +1,6 @@
 # go-aitable
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Go Version](https://img.shields.io/badge/Go-1.22+-blue.svg)](https://golang.org/doc/go1.22)
 
 A unified Go SDK for AI table products, powered by Go Generics (1.22+), supporting WeCom Smart Table, Feishu Multi-Dimensional Table, and DingTalk AI Table with "one definition, multi-platform adaptation" design.
@@ -66,7 +66,7 @@ go-aitable/
 │       ├── table.go   # WeCom table operations
 │       ├── types.go   # WeCom specific types
 │       └── utils.go   # WeCom utilities
-├── pkg/               # Package utilities
+├── internal/          # Internal utilities
 │   ├── cache/         # Cache implementations
 │   ├── errors/        # Error definitions
 │   ├── logger/        # Logging utilities
@@ -177,12 +177,8 @@ func main() {
         panic(err)
     }
 
-    // Get generic RecordService for Task model using GetGenericRecordService
-    taskService, err := aitable.GetGenericRecordService[*Task](
-        ctx,
-        option.WithPlatform(option.PlatformWeCom),
-        option.WithWeComAuth("your-corp-id", "your-app-secret"),
-    )
+    // Get generic RecordService for Task model from client
+    taskService, err := aitable.GetRecordService[*Task](client)
     if err != nil {
         panic(err)
     }
@@ -269,12 +265,8 @@ func main() {
 ### 4. Switch Between Business Models
 
 ```go
-// Get RecordService for Product model
-productService, err := aitable.GetGenericRecordService[*Product](
-    ctx,
-    option.WithPlatform(option.PlatformWeCom),
-    option.WithWeComAuth("your-corp-id", "your-app-secret"),
-)
+// Get RecordService for Product model from client
+productService, err := aitable.GetRecordService[*Product](client)
 if err != nil {
     panic(err)
 }
@@ -439,13 +431,37 @@ For more detailed examples, please check the [examples](examples/) directory, in
 
 - `wecom_aitable.go`: WeCom Smart Table usage example
 
+## Testing
+
+### Environment Variables
+
+The test files use environment variables for configuration. Create a `.env` file in the project root directory with the following content:
+
+```
+# 企微配置
+WECOM_CORP_ID=your_wecom_corp_id
+WECOM_SECRET_KEY=your_wecom_secret_key
+WECOM_APP_SECRET=your_wecom_app_secret
+
+# 文档和表格配置
+WECOM_DOC_ID=your_wecom_doc_id
+WECOM_SHEET_ID=your_wecom_sheet_id
+WECOM_TEST_RECORD_ID=your_wecom_test_record_id
+
+# Redis配置
+REDIS_ADDR=localhost:6379
+REDIS_PASSWORD=your_redis_password
+```
+
+A sample `.env.example` file is provided for reference.
+
 ## Minimum Go Version
 
 Go 1.22+ required for full generic support
 
 ## License
 
-MIT License
+Apache 2.0 License
 
 ## Contributing
 

@@ -12,10 +12,10 @@ import (
 
 	jsoniter "github.com/json-iterator/go"
 	"github.com/stonehill-2345/go-aitable/core/option"
-	"github.com/stonehill-2345/go-aitable/pkg/cache"
-	"github.com/stonehill-2345/go-aitable/pkg/errors"
-	"github.com/stonehill-2345/go-aitable/pkg/logger"
-	"github.com/stonehill-2345/go-aitable/pkg/utils"
+	"github.com/stonehill-2345/go-aitable/internal/cache"
+	"github.com/stonehill-2345/go-aitable/internal/errors"
+	"github.com/stonehill-2345/go-aitable/internal/logger"
+	"github.com/stonehill-2345/go-aitable/internal/utils"
 )
 
 // Client 企微智能表客户端
@@ -44,13 +44,14 @@ func NewClient(config option.WeComConfig) (*Client, error) {
 	}
 
 	// 初始化HTTP客户端
-	httpClient := &http.Client{
-		Timeout: config.Timeout,
-	}
-
-	// 如果提供了自定义HTTP客户端，则使用自定义客户端
+	httpClient := option.DefaultHTTPClient
 	if config.HTTPClient != nil {
 		httpClient = config.HTTPClient.(*http.Client)
+	} else {
+		// 克隆全局客户端并设置超时时间
+		clone := *option.DefaultHTTPClient
+		httpClient = &clone
+		httpClient.Timeout = config.Timeout
 	}
 
 	// 初始化日志
