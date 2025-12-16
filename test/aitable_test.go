@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 var (
 	wecomCorpID       string
 	wecomAppSecret    string
+	wecomDocAdmin     []string
 	wecomDocID        string
 	wecomSheetID      string
 	wecomTestRecordID string
@@ -41,6 +43,13 @@ func init() {
 
 	wecomCorpID = os.Getenv("WECOM_CORP_ID")
 	wecomAppSecret = os.Getenv("WECOM_APP_SECRET")
+	wecomDocAdmin = func() []string {
+		adminStr := os.Getenv("WECOM_DOC_ADMIN")
+		if adminStr == "" {
+			return []string{}
+		}
+		return strings.Split(adminStr, ",")
+	}()
 	wecomDocID = os.Getenv("WECOM_DOC_ID")
 	wecomSheetID = os.Getenv("WECOM_SHEET_ID")
 	wecomTestRecordID = os.Getenv("WECOM_TEST_RECORD_ID")
@@ -196,7 +205,7 @@ func TestWeComCreateTable(t *testing.T) {
 	resp, err := tableService.CreateTable(ctx, &api.CreateTableRequest{
 		DocName:    "test_table",
 		DocType:    10,
-		AdminUsers: []string{"QianNengWu"},
+		AdminUsers: wecomDocAdmin,
 	})
 	assert.NoError(t, err)
 	assert.NotNil(t, resp)
