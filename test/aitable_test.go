@@ -18,11 +18,41 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+// 包级变量，用于存储配置
+var (
+	wecomCorpID       string
+	wecomAppSecret    string
+	wecomDocID        string
+	wecomSheetID      string
+	wecomTestRecordID string
+	redisAddr         string
+	redisPassword     string
+	redisDB           int
+)
+
 func init() {
-	// 加载.env文件
-	if err := godotenv.Load(); err != nil {
-		fmt.Println("Warning: .env file not found, using default values")
+	// 加载.env文件，从项目根目录加载
+	if err := godotenv.Load("../.env"); err != nil {
+		// 如果从项目根目录加载失败，尝试从当前目录加载
+		if err := godotenv.Load(); err != nil {
+			fmt.Println("Warning: .env file not found, using default values")
+		}
 	}
+
+	wecomCorpID = os.Getenv("WECOM_CORP_ID")
+	wecomAppSecret = os.Getenv("WECOM_APP_SECRET")
+	wecomDocID = os.Getenv("WECOM_DOC_ID")
+	wecomSheetID = os.Getenv("WECOM_SHEET_ID")
+	wecomTestRecordID = os.Getenv("WECOM_TEST_RECORD_ID")
+	redisAddr = os.Getenv("REDIS_ADDR")
+	redisPassword = os.Getenv("REDIS_PASSWORD")
+	redisDB = func() int {
+		db, err := strconv.Atoi(os.Getenv("REDIS_DB"))
+		if err != nil {
+			return 2 // fallback to default DB 2
+		}
+		return db
+	}()
 }
 
 // TestModel 测试业务模型
@@ -66,8 +96,8 @@ func TestNewWeComClient(t *testing.T) {
 	c, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_SECRET_KEY"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 	)
 	assert.NoError(t, err)
@@ -80,12 +110,15 @@ func TestGetTableService(t *testing.T) {
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	// 获取表格服务
 	tableService, err := client.GetTableService()
@@ -116,43 +149,44 @@ func TestGetRecordService(t *testing.T) {
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	genericService, err := aitable.GetRecordService[*TestModel](client)
 	assert.NoError(t, err)
 	assert.NotNil(t, genericService)
 }
 
+// TestWeComCreateTable 测试企微创建表格
 func TestWeComCreateTable(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 		option.WithTokenCache(&RedisTokenCache{
 			client: redis.NewClient(&redis.Options{
-				Addr:     os.Getenv("REDIS_ADDR"),
-				Password: os.Getenv("REDIS_PASSWORD"),
-				DB: func() int {
-					db, err := strconv.Atoi(os.Getenv("REDIS_DB"))
-					if err != nil {
-						return 2 // fallback to default DB 2
-					}
-					return db
-				}(),
+				Addr:     redisAddr,
+				Password: redisPassword,
+				DB:       redisDB,
 			}),
 		}),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	// 获取表格服务
 	tableService, err := client.GetTableService()
@@ -171,31 +205,29 @@ func TestWeComCreateTable(t *testing.T) {
 	fmt.Printf("Created Table: DocID=%s, URL=%s\n", resp.TableInfo.DocID, resp.TableInfo.URL)
 }
 
+// TestWeComGetTable 测试企微获取表格
 func TestWeComGetTable(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 		option.WithTokenCache(&RedisTokenCache{
 			client: redis.NewClient(&redis.Options{
-				Addr:     os.Getenv("REDIS_ADDR"),
-				Password: os.Getenv("REDIS_PASSWORD"),
-				DB: func() int {
-					db, err := strconv.Atoi(os.Getenv("REDIS_DB"))
-					if err != nil {
-						return 2 // fallback to default DB 2
-					}
-					return db
-				}(),
+				Addr:     redisAddr,
+				Password: redisPassword,
+				DB:       redisDB,
 			}),
 		}),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	// 获取表格服务
 	tableService, err := client.GetTableService()
@@ -203,8 +235,8 @@ func TestWeComGetTable(t *testing.T) {
 		t.Fatalf("Failed to get table service: %v", err)
 	}
 	resp, err := tableService.GetSheets(ctx, &api.GetSheetsRequest{
-		DocID:            os.Getenv("WECOM_DOC_ID"),
-		SheetID:          os.Getenv("WECOM_SHEET_ID"),
+		DocID:            wecomDocID,
+		SheetID:          wecomSheetID,
 		NeedAllTypeSheet: true,
 	})
 	assert.NoError(t, err)
@@ -214,32 +246,30 @@ func TestWeComGetTable(t *testing.T) {
 	fmt.Printf("Get Table: %s\n", respStr)
 }
 
-func TestWeCreateRecords(t *testing.T) {
+// TestWeComCreateRecords 测试企微创建记录
+func TestWeComCreateRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 		option.WithTokenCache(&RedisTokenCache{
 			client: redis.NewClient(&redis.Options{
-				Addr:     os.Getenv("REDIS_ADDR"),
-				Password: os.Getenv("REDIS_PASSWORD"),
-				DB: func() int {
-					db, err := strconv.Atoi(os.Getenv("REDIS_DB"))
-					if err != nil {
-						return 2 // fallback to default DB 2
-					}
-					return db
-				}(),
+				Addr:     redisAddr,
+				Password: redisPassword,
+				DB:       redisDB,
 			}),
 		}),
-		option.WithLoggerLevel(option.LoggerLevelInfo),
+		option.WithDebug(true),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	// 获取泛型记录服务，使用TestModel类型
 	service, err := aitable.GetRecordService[*TestModel](client)
@@ -249,18 +279,18 @@ func TestWeCreateRecords(t *testing.T) {
 
 	testRecord := &TestModel{
 		UserID:    1001,
-		UserName:  "zhangsan",
-		Gender:    "男",
-		Hobby:     []string{"篮球", "足球"},
+		UserName:  "lisi",
+		Gender:    "女",
+		Hobby:     []string{"跑步", "游泳"},
 		Age:       30,
-		AvatarURL: []core.ImageValue{{URL: "https://s1.aigei.com/src/img/png/47/4749c783cf74474ea7c3f600dbcb7e8f.png?imageMogr2/auto-orient/thumbnail/!560x560r/gravity/Center/crop/560x560/quality/85/%7CimageView2/2/w/560&e=2051020800&token=P7S2Xpzfz11vAkASLTkfHN7Fw-oOZBecqeJaxypL:tKHv2hyZiHb9cNzls_9E0X3MzOA="}},
+		AvatarURL: []core.ImageValue{{URL: "https://p1.itc.cn/q_70/images03/20230427/97e4cf398c1c453f98f8135b202479d6.jpeg"}},
 		DataTime:  time.Now(),
-		Remark:    "这个用2",
+		Remark:    "这个用户很有nice",
 	}
 
 	resp, err := service.CreateRecords(ctx, &api.CreateRecordsRequest[*TestModel]{
-		DocID:   os.Getenv("WECOM_DOC_ID"),
-		SheetID: os.Getenv("WECOM_SHEET_ID"),
+		DocID:   wecomDocID,
+		SheetID: wecomSheetID,
 		Records: []*TestModel{testRecord, testRecord},
 	})
 	assert.NoError(t, err)
@@ -270,32 +300,30 @@ func TestWeCreateRecords(t *testing.T) {
 	fmt.Printf("Get Table Fields: %s\n", respStr)
 }
 
+// TestWeComGetRecords 测试企微获取记录
 func TestWeComGetRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 		option.WithTokenCache(&RedisTokenCache{
 			client: redis.NewClient(&redis.Options{
-				Addr:     os.Getenv("REDIS_ADDR"),
-				Password: os.Getenv("REDIS_PASSWORD"),
-				DB: func() int {
-					db, err := strconv.Atoi(os.Getenv("REDIS_DB"))
-					if err != nil {
-						return 2 // fallback to default DB 2
-					}
-					return db
-				}(),
+				Addr:     redisAddr,
+				Password: redisPassword,
+				DB:       redisDB,
 			}),
 		}),
 		option.WithLoggerLevel(option.LoggerLevelInfo),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	// 使用GetRecordService函数从客户端获取泛型记录服务
 	service, err := aitable.GetRecordService[*TestModel](client)
@@ -303,8 +331,8 @@ func TestWeComGetRecords(t *testing.T) {
 		t.Fatalf("Failed to get record service: %v", err)
 	}
 	resp, err := service.GetRecords(ctx, &api.GetRecordsRequest{
-		DocID:   os.Getenv("WECOM_DOC_ID"),
-		SheetID: os.Getenv("WECOM_SHEET_ID"),
+		DocID:   wecomDocID,
+		SheetID: wecomSheetID,
 		Options: &option.RecordOptions{
 			PageSize: 10,
 			PageNum:  1,
@@ -317,31 +345,29 @@ func TestWeComGetRecords(t *testing.T) {
 	fmt.Printf("Get Table Fields: %s\n", respStr)
 }
 
+// TestWeComUpdateRecords 测试企微更新记录
 func TestWeComUpdateRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 		option.WithTokenCache(&RedisTokenCache{
 			client: redis.NewClient(&redis.Options{
-				Addr:     os.Getenv("REDIS_ADDR"),
-				Password: os.Getenv("REDIS_PASSWORD"),
-				DB: func() int {
-					db, err := strconv.Atoi(os.Getenv("REDIS_DB"))
-					if err != nil {
-						return 2 // fallback to default DB 2
-					}
-					return db
-				}(),
+				Addr:     redisAddr,
+				Password: redisPassword,
+				DB:       redisDB,
 			}),
 		}),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	// 使用GetRecordService函数从客户端获取泛型记录服务
 	service, err := aitable.GetRecordService[*TestModel](client)
@@ -349,7 +375,7 @@ func TestWeComUpdateRecords(t *testing.T) {
 		t.Fatalf("Failed to get record service: %v", err)
 	}
 	testRecord := &TestModel{
-		RecordID: os.Getenv("WECOM_TEST_RECORD_ID"),
+		RecordID: wecomTestRecordID,
 		UserID:   10077,
 		UserName: "d上贡",
 		// Gender:    "",
@@ -360,8 +386,8 @@ func TestWeComUpdateRecords(t *testing.T) {
 		// Remark:    "这个用户很有才华2",
 	}
 	err = service.UpdateRecords(ctx, &api.UpdateRecordsRequest[*TestModel]{
-		DocID:   os.Getenv("WECOM_DOC_ID"),
-		SheetID: os.Getenv("WECOM_SHEET_ID"),
+		DocID:   wecomDocID,
+		SheetID: wecomSheetID,
 		Records: []*TestModel{testRecord},
 	}, option.RecordOptions{
 		UpdateFields: []string{"头像"},
@@ -370,31 +396,29 @@ func TestWeComUpdateRecords(t *testing.T) {
 	assert.NotNil(t, testRecord)
 }
 
+// TestWeComDeleteRecords 测试企微删除记录
 func TestWeComDeleteRecords(t *testing.T) {
 	ctx := context.Background()
 	// 创建客户端
 	client, err := aitable.NewClient(ctx,
 		option.WithPlatform(core.PlatformWeCom),
 		option.WithWeComAuth(
-			os.Getenv("WECOM_CORP_ID"),
-			os.Getenv("WECOM_APP_SECRET"),
+			wecomCorpID,
+			wecomAppSecret,
 		),
 		option.WithTokenCache(&RedisTokenCache{
 			client: redis.NewClient(&redis.Options{
-				Addr:     os.Getenv("REDIS_ADDR"),
-				Password: os.Getenv("REDIS_PASSWORD"),
-				DB: func() int {
-					db, err := strconv.Atoi(os.Getenv("REDIS_DB"))
-					if err != nil {
-						return 2 // fallback to default DB 2
-					}
-					return db
-				}(),
+				Addr:     redisAddr,
+				Password: redisPassword,
+				DB:       redisDB,
 			}),
 		}),
 	)
 	assert.NoError(t, err)
-	assert.NotNil(t, client)
+	assert.NotNil(t, client, "client should not be nil")
+	if client == nil {
+		return
+	}
 
 	// 获取记录服务
 	service, err := aitable.GetRecordService[*TestModel](client)
@@ -402,9 +426,9 @@ func TestWeComDeleteRecords(t *testing.T) {
 		t.Fatalf("Failed to get record service: %v", err)
 	}
 	err = service.DeleteRecords(ctx, &api.DeleteRecordsRequest{
-		DocID:     os.Getenv("WECOM_DOC_ID"),
-		SheetID:   os.Getenv("WECOM_SHEET_ID"),
-		RecordIDs: []string{os.Getenv("WECOM_TEST_RECORD_ID")},
+		DocID:     wecomDocID,
+		SheetID:   wecomSheetID,
+		RecordIDs: []string{wecomTestRecordID},
 	})
 	assert.NoError(t, err)
 }
