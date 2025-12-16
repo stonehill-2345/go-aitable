@@ -3,97 +3,68 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Go Version](https://img.shields.io/badge/Go-1.22+-blue.svg)](https://golang.org/doc/go1.22)
 
-A unified Go SDK for AI table products, powered by Go Generics (1.22+), supporting WeCom Smart Table, Feishu Multi-Dimensional Table, and DingTalk AI Table with "one definition, multi-platform adaptation" design.
+[中文](./README.md) | [English](./README_en.md)
 
-## Core Advantages
+基于 Go 泛型（1.22+）的统一 AI 表格产品 SDK，支持企微智能表、飞书多维表格和钉钉 AI 表格，实现"一处定义，多平台适配"的设计理念。
 
-- **Unified CRUD**: Single implementation for all platforms, eliminating platform-specific code duplication
-- **Easy Extension**: Add new business models or platforms without modifying core logic
-- **Generic-Driven**: Leverage Go generics for type-safe and flexible API design
-- **One Definition, Multi-Platform**: Define your business model once, use it across all supported platforms
+## 功能特性
 
-## Features
+- **泛型驱动设计**：所有核心接口均基于 Go 泛型（1.22+）构建
+- **多平台支持**：
+  - 企微智能表（已实现基础操作）
+  - 飞书多维表格（Todo...）
+  - 钉钉 AI 表格（Todo...）
+- **统一 CRUD 操作**：所有业务模型共享同一个泛型 RecordService
+- **直接模型映射**：基于标签的业务模型字段映射
+- **可扩展设计**：支持自定义缓存、日志、HTTP 客户端等
+- **自动平台注册**：平台通过init函数自动注册
+- **基于标签的映射**：使用结构体标签进行灵活的字段映射
+- **测试完善**：核心功能的全面测试覆盖
 
-- **Generic-Driven Design**: All core interfaces built with Go generics (1.22+)
-- **Multi-Platform Support**: 
-  - WeCom Smart Table (basic operations implemented)
-  - Feishu Multi-Dimensional Table (basic framework implemented)
-  - DingTalk AI Table (basic framework implemented)
-- **Unified CRUD Operations**: Generic RecordService for all business models
-- **Direct Model Mapping**: Tag-based field mapping for business models
-- **Extensible Design**: Interfaces for cache, logger, HTTP client, etc.
-- **Concurrent Safe**: All core methods support concurrent calls
-- **Debug Friendly**: Support debug mode with detailed logs
-- **Auto Platform Registration**: Platforms auto-register through init functions
-- **Tag-Based Mapping**: Flexible field mapping using struct tags
-- **Multi-Model Support**: Switch between different business models seamlessly
-- **Comprehensive Error Handling**: Unified error type with standardized error codes
-- **Configurable**: Multiple configuration options for customization
-- **Well-Tested**: Comprehensive test coverage for core functionality
-
-## Project Structure
+## 项目结构
 
 ```
 go-aitable/
-├── aitable.go         # Main SDK entry point
-├── core/              # Core interfaces and types
-│   ├── api/           # Platform adapter and registry interfaces
-│   ├── client.go      # Core client implementation
-│   ├── error.go       # Unified error definitions
-│   ├── option/        # Configuration options
-│   ├── platform.go    # Platform constants and types
-│   ├── record_service.go # Generic CRUD interface
-│   ├── table_service.go   # Generic table interface
-│   └── types.go       # Core type definitions
-├── platforms/         # Platform-specific implementations
-│   ├── common/        # Common utilities for platforms
-│   │   └── mapper/    # Field mapping utilities
-│   ├── dingtalk/      # DingTalk AI Table implementation
-│   │   ├── adapter/   # DingTalk adapter implementation
-│   │   ├── client.go  # DingTalk client
-│   │   ├── record.go  # DingTalk record operations
-│   │   └── table.go   # DingTalk table operations
-│   ├── feishu/        # Feishu Multi-Dimensional Table implementation
-│   │   ├── adapter/   # Feishu adapter implementation
-│   │   ├── client.go  # Feishu client
-│   │   ├── record.go  # Feishu record operations
-│   │   └── table.go   # Feishu table operations
-│   └── wecom/         # WeCom Smart Table implementation
-│       ├── adapter/   # WeCom adapter implementation
-│       ├── auth.go    # WeCom authentication
-│       ├── client.go  # WeCom client
-│       ├── record.go  # WeCom record operations
-│       ├── table.go   # WeCom table operations
-│       ├── types.go   # WeCom specific types
-│       └── utils.go   # WeCom utilities
-├── internal/          # Internal utilities
-│   ├── cache/         # Cache implementations
-│   ├── errors/        # Error definitions
-│   ├── logger/        # Logging utilities
-│   └── utils/         # Common utilities
-├── examples/          # Usage examples
-├── test/              # Test files
-├── README.md          # English README
-├── README_zh.md       # Chinese README
-├── .golangci.yml      # Lint configuration
-├── go.mod             # Module definition
-└── go.sum             # Dependency checksums
+├── aitable.go         # 主 SDK 入口
+├── core/              # 核心接口和类型定义
+│   ├── api/           # 平台适配器和注册表接口
+│   ├── option/        # 配置选项
+│   ├── error.go       # 统一错误定义
+│   ├── platform.go    # 平台常量和类型
+│   └── types.go       # 核心类型定义
+├── platforms/         # 平台特定实现
+│   ├── common/        # 平台通用工具
+│   ├── dingtalk/      # 钉钉 AI 表格实现
+│   ├── feishu/        # 飞书多维表格实现
+│   └── wecom/         # 企微智能表实现
+├── internal/          # 内部工具
+│   ├── cache/         # 缓存实现
+│   ├── errors/        # 错误定义
+│   ├── logger/        # 日志工具
+│   └── utils/         # 通用工具
+├── examples/          # 使用示例
+├── test/              # 测试文件
+├── README.md          # 中文文档
+├── README_en.md       # 英文文档
+├── .golangci.yml      # Lint 配置
+├── go.mod             # 模块定义
+└── go.sum             # 依赖校验
 ```
 
-## Architecture
+## 架构设计
 
-### Core Design Principles
+### 核心设计原则
 
-- **Interface-Oriented**: All components communicate through interfaces
-- **Adapter Pattern**: Platform-specific implementations are encapsulated in adapters
-- **Registry Pattern**: Platform adapters are registered and managed through a central registry
-- **Generic-Driven**: Core services use generics for type safety and flexibility
+- **面向接口**：所有组件通过接口通信
+- **适配器模式**：平台特定实现封装在适配器中
+- **注册表模式**：通过中央注册表管理平台适配器
+- **泛型驱动**：核心服务使用泛型确保类型安全和灵活性
 
-### Component Relationships
+### 组件关系
 
 ```mermaid
 flowchart TD
-    A[User Application] --> B[aitable.Client]
+    A[用户应用程序] --> B[aitable.Client]
     B --> C[core/api.Client]
     C --> D[core/api.PlatformRegistry]
     D --> E[core/api.PlatformAdapter]
@@ -108,52 +79,49 @@ flowchart TD
     K --> N[platforms/dingtalk/Record Adapter]
 ```
 
-### Key Components
+### 关键组件
 
-- **Core Client**: Main entry point, handles client creation and configuration
-- **Platform Registry**: Manages platform adapters, supports dynamic registration through init functions
-- **Platform Adapter**: Encapsulates platform-specific logic, implements core interfaces for each platform
-- **Service Adapters**: Table and Record service implementations for each platform
-- **Common Mapper**: Tag-based field mapping utilities for business models
-- **Platform Clients**: Specific client implementations for each platform
-- **Platform Services**: Platform-specific table and record operations
+- **核心客户端**：主入口点，处理客户端创建和配置
+- **平台注册表**：管理平台适配器，支持通过init函数动态注册
+- **平台适配器**：封装平台特定逻辑，为每个平台实现核心接口
+- **服务适配器**：每个平台的表格和记录服务实现
+- **通用映射器**：基于标签的业务模型字段映射工具
+- **平台客户端**：每个平台的特定客户端实现
+- **平台服务**：平台特定的表格和记录操作
 
-## Quick Start
+## 快速开始
 
-### 1. Install SDK
+### 1、安装 SDK
 
 ```sh
 go get github.com/stonehill-2345/go-aitable
 ```
 
-### 2. Define Your Business Model
+### 2. 定义业务模型
 
 ```go
-import (
-    "time"
-    "github.com/stonehill-2345/go-aitable/core"
-)
+import "time"
 
-// Task is a business model representing a task in the AI table
+// Task 是表示 AI 表格中任务的业务模型
 type Task struct {
-	RecordID  string            `json:"record_id"                                               // AI table row ID`
-	UserID    float64           `json:"uid" name:"用户ID" type:"number" sort:"idx1_desc_true"     // User ID`
-	UserName  string            `json:"user_name" name:"用户名" type:"text"                        // User name`
-	AvatarURL []core.ImageValue `json:"avatar_url" name:"头像" type:"image"                       // User avatar`
-	Gender    string            `json:"gender" name:"性别" type:"option"                          // Gender, options: Male,Female,Unknown
-	Age       float64           `json:"age" name:"年龄" type:"number"                             // Age
-	Hobby     []string          `json:"hobby" name:"爱好" type:"option"                           // Hobbies, options: Basketball,Soccer,Running
-	DataTime  time.Time         `json:"data_time" name:"录入日期" type:"date" sort:"idx2_desc_true" // Date
-	Remark    string            `json:"remark" name:"备注" type:"text"                            // Remarks
+	RecordID  string            `json:"record_id"`                                               // 智能表行ID
+	UserID    float64           `json:"uid" name:"用户ID" type:"number" sort:"idx1_desc_true"`     // 用户ID
+	UserName  string            `json:"user_name" name:"用户名" type:"text"`                        // 用户名
+	AvatarURL []core.ImageValue `json:"avatar_url" name:"头像" type:"image"`                       // 用户头像
+	Gender    string            `json:"gender" name:"性别" type:"option"`                          // 性别, 选项: 男,女,未知
+	Age       float64           `json:"age" name:"年龄" type:"number"`                             // 年龄
+	Hobby     []string          `json:"hobby" name:"爱好" type:"option"`                           // 爱好, 选项: 篮球,足球,跑步
+	DataTime  time.Time         `json:"data_time" name:"录入日期" type:"date" sort:"idx2_desc_true"` // 日期
+	Remark    string            `json:"remark" name:"备注" type:"text"`                            // 备注
 }
 
-// Implement BusinessModel constraint (required for all business models)
+// 实现 BusinessModel 约束（所有业务模型必须实现）
 func (t *Task) GetRecordID() string { return t.RecordID }
 func (t *Task) SetRecordID(id string) { t.RecordID = id }
-func (t *Task) IsBusinessModel() {} // Empty method for constraint only
+func (t *Task) IsBusinessModel() {} // 仅用于约束的空方法
 ```
 
-### 3. Create Client and Use RecordService
+### 3. 创建客户端并使用 RecordService
 
 ```go
 import (
@@ -167,7 +135,7 @@ import (
 func main() {
     ctx := context.Background()
 
-    // Create WeCom client
+    // 创建企微客户端
     client, err := aitable.NewClient(
         ctx,
         option.WithPlatform(option.PlatformWeCom),
@@ -177,42 +145,42 @@ func main() {
         panic(err)
     }
 
-    // Get generic RecordService for Task model from client
+    // 使用 GetRecordService 获取 Task 模型的泛型 RecordService
     taskService, err := aitable.GetRecordService[*Task](client)
     if err != nil {
         panic(err)
     }
 
-    // Create a new task
-	newTask := &Task{
+    // 创建新任务
+   	newTask := &Task{
 		UserID:    1001,
 		UserName:  "zhangsan",
-		Gender:    "Male",
-		Hobby:     []string{"Basketball", "Soccer"},
+		Gender:    "男",
+		Hobby:     []string{"篮球", "足球"},
 		Age:       30,
 		AvatarURL: []core.ImageValue{{URL: "https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/chat/static/image/logo-icon-white-bg.72df0b1a.png"}},
 		DataTime:  time.Now(),
-		Remark:    "This user is very talented",
+		Remark:    "这个用户很有才华2",
 	}
 
-    // Create record request
+    // 创建记录请求
     createReq := &api.CreateRecordsRequest[*Task]{
         DocID:   "your-doc-id",
         SheetID: "your-sheet-id",
         Records: []*Task{newTask},
     }
 
-    // Add record
+    // 添加记录
     createResp, err := taskService.CreateRecords(ctx, createReq)
     if err != nil {
         panic(err)
     }
 
-    fmt.Printf("Created records with IDs: %v\n", createResp.RecordIDs)
+    fmt.Printf("创建的记录 ID: %v\n", createResp.RecordIDs)
 
-    // Update record
+    // 更新记录
     newTask.RecordID = createResp.RecordIDs[0]
-    newTask.UserName = "Updated User Name"
+    newTask.UserName = "更新后的用户名"
     newTask.Age = 31
 
     updateReq := &api.UpdateRecordsRequest[*Task]{
@@ -225,9 +193,9 @@ func main() {
     if err != nil {
         panic(err)
     }
-    fmt.Println("Updated record successfully")
+    fmt.Println("更新记录成功")
 
-    // Delete record
+    // 删除记录
     deleteReq := &api.DeleteRecordsRequest{
         DocID:     "your-doc-id",
         SheetID:   "your-sheet-id",
@@ -238,9 +206,9 @@ func main() {
     if err != nil {
         panic(err)
     }
-    fmt.Println("Deleted record successfully")
+    fmt.Println("删除记录成功")
 
-    // Query records
+    // 查询记录
     queryReq := &api.GetRecordsRequest{
         DocID:   "your-doc-id",
         SheetID: "your-sheet-id",
@@ -255,187 +223,90 @@ func main() {
         panic(err)
     }
 
-    fmt.Printf("Found %d records out of %d total\n", len(queryResp.Records), queryResp.Total)
+    fmt.Printf("查询到 %d 条记录，共 %d 条\n", len(queryResp.Records), queryResp.Total)
     for _, task := range queryResp.Records {
-        fmt.Printf("Task: ID=%s, UserName=%s, Age=%f\n", task.RecordID, task.UserName, task.Age)
+        fmt.Printf("任务：ID=%s, 用户名=%s, 年龄=%f\n", task.RecordID, task.UserName, task.Age)
     }
 }
 ```
 
-### 4. Switch Between Business Models
+
+## 业务模型标签
+
+SDK 使用结构体标签将业务模型字段映射到 AI 表格列。以下是每个标签的详细说明：
+
+| 标签名称 | 描述                                                     | 示例                    | 是否必填 |
+| -------- | -------------------------------------------------------- | ----------------------- | -------- |
+| `name`   | 将结构体字段映射到 AI 表格列名                           | `name:"任务名称"`       | 是       |
+| `type`   | 定义字段数据类型（text, number, date, option, image 等） | `type:"text"`           | 是       |
+| `sort`   | 定义字段的排序行为                                       | `sort:"idx1_desc_true"` | 否       |
+| `sync`   | 控制字段是否应该在模型和表格之间同步                     | `sync:"true"`           | 否       |
+
+### 支持的字段类型
+
+| 类型     | 描述                     | 平台支持 |
+| -------- | ------------------------ | -------- |
+| `text`   | 文本字段                 | 所有平台 |
+| `number` | 数字字段（float）        | 所有平台 |
+| `date`   | 日期和时间字段           | 所有平台 |
+| `option` | 单选/多选字段            | 所有平台 |
+| `image`  | 图片字段（URL 或二进制） | 所有平台 |
+
+## 支持的平台
+
+### 企微智能表
+
+智能文档操作效果如下：
+[【企微文档】【示例】企微智能表](https://doc.weixin.qq.com/smartsheet/s3_AIwAIxRYAP0CN54F9pnZrQf0r2qZp_a?scode=AGEAtQdGAEYgp1nli0AbQAogZ1AKc&tab=q979lj)
+
+![企微智能表操作效果](./images/企微智能表示例.png)
+
+### 飞书多维表格
 
 ```go
-// Get RecordService for Product model from client
-productService, err := aitable.GetRecordService[*Product](client)
-if err != nil {
-    panic(err)
-}
-
-// Now you can use productService to perform CRUD operations on Product records
-// productService.CreateRecords(...)
-// productService.GetRecords(...)
-// productService.UpdateRecords(...)
-// productService.DeleteRecords(...)
+// Todo...
 ```
 
-## Business Model Tags
-
-The SDK uses struct tags to map business model fields to AI table columns. Here's a detailed explanation of each tag:
-
-| Tag Name | Description                                                                   | Example                 | Required |
-| -------- | ----------------------------------------------------------------------------- | ----------------------- | -------- |
-| `name`   | Maps struct field to AI table column name (case-sensitive for some platforms) | `name:"Task Name"`      | Yes      |
-| `type`   | Defines the field data type (text, number, date, option, image, etc.)         | `type:"text"`           | Yes      |
-| `sort`   | Defines sorting behavior for the field                                        | `sort:"idx1_desc_true"` | No       |
-| `sync`   | Controls whether the field should be synchronized between model and table     | `sync:"true"`           | No       |
-| `json`   | JSON tag for field serialization (used internally by the SDK)                 | `json:"task_name"`      | Yes      |
-
-### Supported Field Types
-
-| Type     | Description                 | Platform Support |
-| -------- | --------------------------- | ---------------- |
-| `text`   | Text field                  | All platforms    |
-| `number` | Numeric field (int, float)  | All platforms    |
-| `date`   | Date and time field         | All platforms    |
-| `option` | Single option field         | All platforms    |
-| `multi`  | Multiple option field       | All platforms    |
-| `image`  | Image field (URL or binary) | All platforms    |
-| `user`   | User field                  | WeCom, Feishu    |
-| `file`   | File field                  | WeCom, Feishu    |
-
-### Best Practices for Business Models
-
-1. **Always implement the BusinessModel interface**:
-   ```go
-   func (t *Task) GetRecordID() string   { return t.RecordID }
-   func (t *Task) SetRecordID(id string) { t.RecordID = id }
-   func (t *Task) IsBusinessModel()      {} // Empty method for constraint only
-   ```
-
-2. **Use consistent naming conventions**:
-   - Keep field names descriptive but concise
-   - Use camelCase for struct fields
-   - Match the `name` tag with the actual column name in the AI table
-
-3. **Choose appropriate field types**:
-   - Use `number` for numeric values
-   - Use `date` for time.Time fields
-   - Use `option` for single-choice fields
-   - Use `multi` for multi-choice fields
-
-4. **Use RecordID as the primary key**:
-   - Always include a `RecordID` field with type `text`
-   - Let the AI table generate the RecordID for new records
-
-5. **Add appropriate JSON tags**:
-   - Use JSON tags for proper serialization
-   - Match JSON tag names with field names (optional but recommended)
-
-## Supported Platforms
-
-For more detailed examples, please check the [examples](examples/) directory, including:
-
-- `wecom_aitable.go`: WeCom Smart Table usage example
-
-### WeCom Smart Table
+### 钉钉 AI 表格
 
 ```go
-client, err := aitable.NewClient(
-    ctx,
-    option.WithPlatform(option.PlatformWeCom),
-    option.WithWeComAuth("corp_id", "app_secret"),
-)
+// Todo...
 ```
 
-### Feishu Multi-Dimensional Table
+## 配置选项
 
-```go
-// Todo
-```
+SDK 提供了各种配置选项来自定义其行为。以下是每个选项的详细说明：
 
-### DingTalk AI Table
+| 选项                | 描述                                     | 默认值         | 必填 |
+| ------------------- | ---------------------------------------- | -------------- | ---- |
+| `WithPlatform`      | 设置平台类型（企微、飞书、钉钉）         | -              | 是   |
+| `WithWeComAuth`     | 设置企微认证凭证（CorpID, AppSecret）    | -              | 企微 |
+| `WithFeiShuAuth`    | 设置飞书认证凭证（AppID, AppSecret）     | -              | 飞书 |
+| `WithDingTalkAuth`  | 设置钉钉认证凭证（AppKey, AppSecret）    | -              | 钉钉 |
+| `WithDebug`         | 启用调试模式，提供详细日志               | false          | 否   |
+| `WithTimeout`       | 设置 API 请求的 HTTP 超时时间            | 15s            | 否   |
+| `WithHTTPClient`    | 设置自定义 HTTP 客户端用于 API 请求      | 默认 Go 客户端 | 否   |
+| `WithLogger`        | 设置自定义日志实现                       | 默认日志       | 否   |
+| `WithLoggerLevel`   | 设置日志级别（debug, info, warn, error） | info           | 否   |
+| `WithTokenCache`    | 设置自定义令牌缓存实现                   | 内存缓存       | 否   |
+| `WithRecordOptions` | 为所有记录操作设置默认记录选项           | 默认选项       | 否   |
 
-```go
-// Todo
-```
 
-## Configuration Options
+记录选项允许您自定义记录操作：
 
-The SDK provides various configuration options to customize its behavior. Here's a detailed explanation of each option:
+| 选项               | 描述                           | 默认值   |
+| ------------------ | ------------------------------ | -------- |
+| `PageSize`         | 查询结果每页的记录数量         | 100      |
+| `PageNum`          | 查询结果的页码                 | 1        |
+| `ZeroUpdateFields` | 即使值为零也需要更新的字段列表 | -        |
+| `NeedTotal`        | 是否返回总记录数               | true     |
+| `Fields`           | 结果中包含的特定字段           | 所有字段 |
 
-| Option              | Description                                                  | Default           | Required |
-| ------------------- | ------------------------------------------------------------ | ----------------- | -------- |
-| `WithPlatform`      | Sets the platform type (WeCom, Feishu, DingTalk)             | -                 | Yes      |
-| `WithWeComAuth`     | Sets WeCom authentication credentials (CorpID, AppSecret)    | -                 | WeCom    |
-| `WithFeiShuAuth`    | Sets Feishu authentication credentials (AppID, AppSecret)    | -                 | Feishu   |
-| `WithDingTalkAuth`  | Sets DingTalk authentication credentials (AppKey, AppSecret) | -                 | DingTalk |
-| `WithDebug`         | Enables debug mode with detailed logs                        | false             | No       |
-| `WithTimeout`       | Sets HTTP timeout for API requests                           | 15s               | No       |
-| `WithHTTPClient`    | Sets custom HTTP client for API requests                     | Default Go client | No       |
-| `WithLogger`        | Sets custom logger implementation                            | Default logger    | No       |
-| `WithLoggerLevel`   | Sets logger level (debug, info, warn, error)                 | info              | No       |
-| `WithTokenCache`    | Sets custom token cache implementation                       | Memory cache      | No       |
-| `WithRecordOptions` | Sets default record options for all record operations        | Default options   | No       |
+## 测试
 
-### Example Configuration
+### 环境变量
 
-```go
-import (
-    "context"
-    "time"
-    "net/http"
-    
-    "github.com/stonehill-2345/go-aitable"
-    "github.com/stonehill-2345/go-aitable/core/option"
-)
-
-func main() {
-    ctx := context.Background()
-    
-    // Create custom HTTP client with longer timeout
-    customHTTPClient := &http.Client{
-        Timeout: 30 * time.Second,
-    }
-    
-    // Configure and create client with multiple options
-    client, err := aitable.NewClient(
-        ctx,
-        option.WithPlatform(option.PlatformWeCom),
-        option.WithWeComAuth("your-corp-id", "your-app-secret"),
-        option.WithDebug(true),
-        option.WithTimeout(30 * time.Second),
-        option.WithHTTPClient(customHTTPClient),
-        option.WithLoggerLevel(option.LoggerLevelDebug),
-    )
-    if err != nil {
-        panic(err)
-    }
-}
-```
-
-### Record Options
-
-Record options allow you to customize record operations:
-
-| Option             | Description                                    | Default |
-| ------------------ | ---------------------------------------------- | ------- |
-| `PageSize`         | Number of records per page for query results   | 100     |
-| `PageNum`          | Page number for query results                  | 1       |
-| `ZeroUpdateFields` | Fields to update even if they have zero values | -       |
-| `NeedTotal`        | Whether to return total record count           | true    |
-| `Fields`           | Specific fields to include in results          | All     |
-
-## Usage Examples
-
-For more detailed examples, please check the [examples](examples/) directory, including:
-
-- `wecom_aitable.go`: WeCom Smart Table usage example
-
-## Testing
-
-### Environment Variables
-
-The test files use environment variables for configuration. Create a `.env` file in the project root directory with the following content:
+测试文件使用环境变量进行配置。在项目根目录创建 `.env` 文件，内容如下：
 
 ```
 # 企微配置
@@ -453,47 +324,30 @@ REDIS_ADDR=localhost:6379
 REDIS_PASSWORD=your_redis_password
 ```
 
-A sample `.env.example` file is provided for reference.
+项目提供了 `.env.example` 示例文件供参考。
 
-## Minimum Go Version
+## 最低 Go 版本
 
-Go 1.22+ required for full generic support
+需要 Go 1.22+ 以支持完整泛型功能
 
-## License
+## 路线图
 
-Apache 2.0 License
+- [x] 企微智能表泛型支持（基本功能）
+- [ ] 飞书多维表格实现
+- [ ] 钉钉 AI 表格实现
+- [ ] 高级表格操作（人员操作，AI结合功能等）
+- [ ] 性能优化和基准测试
 
-## Contributing
+## 许可证
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+APACHE 2.0 许可证
 
-## Contact
+## 贡献
 
-If you have any questions or suggestions, please open an issue on GitHub.
+欢迎贡献！请随时提交 Pull Request。
 
-## Changelog
+## 联系方式
 
-### v0.2.0
-- Refactored architecture to use adapter pattern
-- Moved platform implementations from `provider/` to `adapter/`
-- Replaced factory pattern with `core.PlatformRegistry`
-- Added unified error handling with standardized error codes
-- Improved documentation with architecture and migration guide
-- Added lint configuration for better code quality
-- Fixed various bugs and improved performance
+如果您有任何问题或建议，请在 GitHub 上打开一个 issue。
 
-### v0.1.0
-- Initial release
-- WeCom Smart Table support
-- Basic table operations
 
-## Roadmap
-
-- [x] WeCom Smart Table generic support (basic features)
-- [x] Refactor to adapter pattern
-- [ ] Feishu Multi-Dimensional Table implementation
-- [ ] DingTalk AI Table implementation
-- [ ] Advanced table operations (formulas, lookup fields, etc.)
-- [ ] Batch operation optimization
-- [ ] More comprehensive documentation and examples
-- [ ] Performance optimization and benchmarking
