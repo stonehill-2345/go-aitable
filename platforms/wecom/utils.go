@@ -258,6 +258,8 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 				imageValues := make([]CellImageValue, 0, fv.Len())
 				for j := 0; j < fv.Len(); j++ {
 					elem := fv.Index(j)
+					id := elem.FieldByName("ID")
+					title := elem.FieldByName("Title")
 					urlField := elem.FieldByName("URL")
 					widthField := elem.FieldByName("Width")
 					heightField := elem.FieldByName("Height")
@@ -265,6 +267,8 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 					// 检查URL字段是否有效且非空
 					if urlField.IsValid() && urlField.Kind() == reflect.String && urlField.String() != "" {
 						cellImage := CellImageValue{
+							ID:       id.String(),
+							Title:    title.String(),
 							ImageUrl: urlField.String(),
 						}
 						// 检查Width和Height字段是否有效
