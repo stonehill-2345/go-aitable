@@ -243,13 +243,15 @@ The SDK uses struct tags to map business model fields to AI table columns. Here'
 
 ### Supported Field Types
 
-| Type     | Description                  | Platform Support |
-| -------- | ---------------------------- | ---------------- |
-| `text`   | Text field                   | All platforms    |
-| `number` | Numeric field (float)        | All platforms    |
-| `date`   | Date and time field          | All platforms    |
-| `option` | Single/Multiple option field | All platforms    |
-| `image`  | Image field (URL or binary)  | All platforms    |
+| Type     | Description                   | Platform Support |
+| -------- | ----------------------------- | ---------------- |
+| `text`   | Text field                    | All platforms    |
+| `number` | Numeric field (float)         | All platforms    |
+| `date`   | Date and time field           | All platforms    |
+| `option` | Single/Multiple option field  | All platforms    |
+| `image`  | Image field (URL or binary)   | All platforms    |
+| `url`    | URL field (supports multiple) | All platforms    |
+
 
 ## Supported Platforms
 
