@@ -73,6 +73,7 @@ type TestModel struct {
 	Gender    string            `json:"gender" name:"性别" type:"option"`                          // 性别, 选项: 男,女,未知
 	Age       float64           `json:"age" name:"年龄" type:"number"`                             // 年龄
 	Hobby     []string          `json:"hobby" name:"爱好" type:"option"`                           // 爱好, 选项: 篮球,足球,跑步
+	HomePage  []string          `json:"home_page" name:"个人主页" type:"url"`                        // 主页
 	DataTime  time.Time         `json:"data_time" name:"录入日期" type:"date" sort:"idx2_desc_true"` // 日期
 	Remark    string            `json:"remark" name:"备注" type:"text"`                            // 备注
 }
@@ -291,6 +292,7 @@ func TestWeComCreateRecords(t *testing.T) {
 		UserName:  "lisi",
 		Gender:    "女",
 		Hobby:     []string{"跑步", "游泳"},
+		HomePage:  []string{"https://github.com/stonehill-2345/go-aitable"},
 		Age:       30,
 		AvatarURL: []core.ImageValue{{URL: "https://p1.itc.cn/q_70/images03/20230427/97e4cf398c1c453f98f8135b202479d6.jpeg"}},
 		DataTime:  time.Now(),
