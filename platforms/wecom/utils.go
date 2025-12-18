@@ -82,7 +82,21 @@ func ParseTableRecord[T any](values map[string]any) T {
 					}
 				case "url":
 					if len(cell.GetUrl()) > 0 {
-						if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.String {
+						if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.Struct && fieldValue.Type().Elem().Name() == "URLValue" {
+							urlValues := make([]core.URLValue, 0, len(cell.GetUrl()))
+							for _, url := range cell.GetUrl() {
+								urlValues = append(urlValues, core.URLValue{
+									Title: url.Text,
+									URL:   url.Link,
+								})
+							}
+							fieldValue.Set(reflect.ValueOf(urlValues))
+						} else if fieldValue.Kind() == reflect.Struct && fieldValue.Type() == reflect.TypeOf(core.URLValue{}) {
+							fieldValue.Set(reflect.ValueOf(core.URLValue{
+								Title: cell.GetUrl()[0].Text,
+								URL:   cell.GetUrl()[0].Link,
+							}))
+						} else if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() == reflect.String {
 							urls := make([]string, 0, len(cell.GetUrl()))
 							for _, url := range cell.GetUrl() {
 								urls = append(urls, url.Text)
