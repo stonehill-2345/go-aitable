@@ -218,12 +218,29 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 				}
 				result[fieldName] = strconv.FormatInt(tm.UnixMilli(), 10)
 			}
-		case "url": // 兼容链接操作：若传入string类型，则转换为[]CellTextValue
-			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "CellTextValue" {
+		case "url": // 兼容链接操作：若传入string类型，则转换为[]URLValue
+			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "URLValue" {
 				if fv.Len() == 0 && !isUpdateField { // 空切片不做处理
 					continue
 				}
-				result[fieldName] = fv.Interface()
+				urlValues := make([]CellTextValue, 0, fv.Len())
+				for j := 0; j < fv.Len(); j++ {
+					elem := fv.Index(j)
+					titleField := elem.FieldByName("Title")
+					urlField := elem.FieldByName("URL")
+
+					// 检查URL字段是否有效且非空
+					if urlField.Kind() != reflect.String || urlField.String() == "" {
+						continue
+					}
+
+					urlValues = append(urlValues, CellTextValue{
+						Text: titleField.String(),
+						Type: "url",
+						Link: urlField.String(),
+					})
+				}
+				result[fieldName] = urlValues
 			} else if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.String {
 				strSlice := fv.Interface().([]string)
 				textValues := make([]CellTextValue, 0, len(strSlice))
@@ -234,22 +251,17 @@ func BuildTableRecord[T any](value T, options ...option.RecordOptions) map[strin
 					textValues = append(textValues, CellTextValue{Text: s, Type: "url", Link: s})
 				}
 				result[fieldName] = textValues
-			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(CellTextValue{}) {
-				if fv.Interface().(CellTextValue).Text == "" && !isUpdateField { // 零值空字符串不做处理
+			} else if fv.Kind() == reflect.Struct && fv.Type() == reflect.TypeOf(core.URLValue{}) {
+				if fv.Interface().(core.URLValue).URL == "" && !isUpdateField { // 零值空字符串不做处理
 					continue
 				}
-				result[fieldName] = []CellTextValue{fv.Interface().(CellTextValue)}
+				result[fieldName] = []CellTextValue{{Text: fv.Interface().(core.URLValue).Title, Type: "url", Link: fv.Interface().(core.URLValue).URL}}
 			} else if fv.Kind() == reflect.String && (fv.String() != "" || isUpdateField) { // 零值空字符串不做处理
 				result[fieldName] = []CellTextValue{{Text: fv.String(), Type: "url", Link: fv.String()}}
 			}
 		case "image":
 			// 兼容图片操作：若传入string类型，则转换为[]CellImageValue
-			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "CellImageValue" {
-				if fv.Len() == 0 && !isUpdateField { // 空切片不做处理
-					continue
-				}
-				result[fieldName] = fv.Interface()
-			} else if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
+			if fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() == reflect.Struct && fv.Type().Elem().Name() == "ImageValue" {
 				// 支持core.ImageValue切片类型
 				if fv.Len() == 0 && !isUpdateField { // 空切片不做处理
 					continue

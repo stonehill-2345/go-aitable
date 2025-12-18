@@ -11,8 +11,8 @@ type Platform string
 
 // 平台类型常量定义
 const (
-	PlatformWeCom Platform = "wecom"
-	PlatformFeishu Platform = "feishu"
+	PlatformWeCom    Platform = "wecom"
+	PlatformFeishu   Platform = "feishu"
 	PlatformDingTalk Platform = "dingtalk"
 )
 
@@ -31,17 +31,17 @@ type FieldType string
 
 // 字段类型常量定义
 const (
-	FieldTypeText FieldType = "text"
-	FieldTypeNumber FieldType = "number"
-	FieldTypeDate FieldType = "date"
-	FieldTypeSingle FieldType = "single"
-	FieldTypeMulti FieldType = "multi"
-	FieldTypeFile FieldType = "file"
-	FieldTypeImage FieldType = "image"
-	FieldTypePerson FieldType = "person"
+	FieldTypeText     FieldType = "text"
+	FieldTypeNumber   FieldType = "number"
+	FieldTypeDate     FieldType = "date"
+	FieldTypeSingle   FieldType = "single"
+	FieldTypeMulti    FieldType = "multi"
+	FieldTypeFile     FieldType = "file"
+	FieldTypeImage    FieldType = "image"
+	FieldTypePerson   FieldType = "person"
 	FieldTypeCheckbox FieldType = "checkbox"
-	FieldTypeURL FieldType = "url"
-	FieldTypeFormula FieldType = "formula"
+	FieldTypeURL      FieldType = "url"
+	FieldTypeFormula  FieldType = "formula"
 )
 
 // ImageValue 图片值，用于表示图片类型字段的值
@@ -60,10 +60,31 @@ const (
 //	//     Avatar: []core.ImageValue{{URL: "https://example.com/avatar.jpg", Width: 100, Height: 100}},
 //	// }
 type ImageValue struct {
-	ID     string `json:"id,omitempty"` // 图片ID，默认为文件名称，可选
-	URL    string `json:"url"`          // 图片URL，必填
-	Width  int32  `json:"width"`        // 图片宽度，必填
-	Height int32  `json:"height"`       // 图片高度，必填
+	ID     string `json:"id,omitempty"`    // 图片ID，默认为文件名称，可选
+	Title  string `json:"title,omitempty"` // 图片标题，可选
+	URL    string `json:"url"`             // 图片URL，必填
+	Width  int32  `json:"width"`           // 图片宽度，必填
+	Height int32  `json:"height"`          // 图片高度，必填
+}
+
+// URLValue URL值，用于表示URL类型字段的值
+//
+// 包含URL地址和可选的标题
+//
+// 用法示例:
+//
+//	// 定义包含URL字段的业务模型
+//	// type Article struct {
+//	//     Link []core.URLValue `json:"link"`
+//	// }
+//
+//	// 使用URL字段
+//	// article := &Article{
+//	//     Link: []core.URLValue{{Title: "文章链接", URL: "https://example.com/article"}},
+//	// }
+type URLValue struct {
+	Title string `json:"title,omitempty"` // URL标题，可选
+	URL   string `json:"url"`             // URL地址，必填
 }
 
 // BusinessModel 基础业务模型约束，所有业务结构体必须实现该接口
